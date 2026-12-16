@@ -49,6 +49,7 @@
   .tono span { font-weight:700; text-align:center; flex:1; }
   button.chico { width:auto; margin:0; padding:10px 14px; font-size:.95rem; border-radius:10px; }
   .ajustes .cargando { opacity:.5; pointer-events:none; }
+  .firma { text-align:center; font-size:.72rem; color:var(--suave); opacity:.55; margin-top:22px; letter-spacing:.02em; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -124,7 +125,7 @@
     <pre id="texto"></pre>
     <p class="nota">La letra y los acordes se sacan automáticamente “de oído”: úsalos como base y corrige lo que no suene igual.</p>
   </section>
-  <p class="nota" style="text-align:center">v{{ version }}</p>
+  <footer class="firma">Hecho con ♥ para los amantes de la música · v{{ version }}</footer>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
