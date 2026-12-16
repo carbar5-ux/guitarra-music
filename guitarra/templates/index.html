@@ -68,6 +68,10 @@
     <input id="url" name="url" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off">
     <div class="o">— o sube un archivo de audio (mp3, m4a, wav…) —</div>
     <input id="archivo" name="archivo" type="file" accept="audio/*,video/*">
+    {% if en_internet %}
+    <p class="nota">🌐 Versión en internet: a veces YouTube bloquea las descargas desde servidores.
+      Si te sale un error con el link, sube el archivo de audio de la canción.</p>
+    {% endif %}
 
     <details>
       <summary>Opciones</summary>
@@ -185,6 +189,7 @@ document.querySelectorAll("[data-paso]").forEach(b => b.addEventListener("click"
 }));
 $("rCejilla").addEventListener("change", e => rehacer({ cejilla: e.target.checked }));
 $("rLatino").addEventListener("change", e => rehacer({ latino: e.target.checked }));
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 </script>
 </body>
 </html>

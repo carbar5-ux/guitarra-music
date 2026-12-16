@@ -101,21 +101,24 @@ python -m guitarra "https://youtu.be/XXXXXXXX" -o mis_canciones
 Opciones: `-i es` (idioma), `-m base|small|medium` (precisión de la letra), `-t -2`
 (transponer), `--sin-cejilla`, `--latino`, `--sin-letra`, `--sin-septimas`, `--sin-internet`.
 
-## Usarlo en la nube (para entrar desde cualquier lugar)
+## Versión en internet (pendiente) 🌐
 
-Hay un `Dockerfile` listo para subirlo a un servicio como Render, Railway, Fly.io o un servidor
-propio:
+Está todo preparado para publicar el programa gratis en **Hugging Face Spaces**, y así usarlo
+desde cualquier celular con un link y sin PC. **Todavía no está activado.** Para activarlo:
 
-```bash
-docker build -t guitarra-music .
-```
+1. Crea una cuenta gratis en [huggingface.co](https://huggingface.co/join).
+2. En Hugging Face: **Settings → Access Tokens → Create new token**, tipo **Write**. Cópialo.
+3. En GitHub, en este proyecto: **Settings → Secrets and variables → Actions → New repository
+   secret**. Nombre: `HF_TOKEN`, valor: el token copiado.
+4. En GitHub: **Actions → "Subir a internet (Hugging Face Spaces)" → Run workflow**.
+5. Unos 10 minutos después la app queda en `https://TU-USUARIO-guitarra-music.hf.space`.
+   Desde el celular: abrir el link y **"Agregar a la pantalla de inicio"** / **"Instalar app"**.
 
-```bash
-docker run -p 8765:8765 -v guitarra_datos:/datos guitarra-music
-```
+Ojo: YouTube suele bloquear las descargas desde servidores en internet. Si pasa, se sube el
+archivo de audio en vez del link. El servidor gratuito se duerme si nadie lo usa en 2 días y
+tarda un minuto en despertar.
 
-Ojo: YouTube suele bloquear las descargas desde servidores en la nube. Si pasa, sube el archivo
-de audio en vez del link (eso siempre funciona).
+También se puede usar el `Dockerfile` en cualquier otro servidor (puerto 7860).
 
 ## Consejos y límites
 

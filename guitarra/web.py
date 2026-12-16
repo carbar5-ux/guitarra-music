@@ -7,6 +7,7 @@ import re
 import socket
 import tempfile
 import threading
+import time
 import traceback
 import uuid
 
@@ -26,12 +27,25 @@ app.config["MAX_CONTENT_LENGTH"] = 200 * 1024 * 1024  # archivos de hasta 200 MB
 
 _trabajos: dict[str, dict] = {}
 _cola = threading.Semaphore(1)  # una canción a la vez para no saturar el equipo
+EN_INTERNET = bool(os.environ.get("SPACE_ID") or os.environ.get("GUITARRA_EN_INTERNET"))
+DURACION_TRABAJO = 3 * 3600  # en un servidor compartido, los resultados se borran a las 3 h
+
+
+def _limpiar_trabajos():
+    """Borra trabajos viejos (memoria y archivos) para que el servidor no se llene."""
+    import shutil
+
+    limite = time.time() - DURACION_TRABAJO
+    for tid in [k for k, t in _trabajos.items() if t.get("creado", 0) < limite]:
+        _trabajos.pop(tid, None)
+        shutil.rmtree(os.path.join(CARPETA, tid), ignore_errors=True)
 
 
 def _ejecutar(tid: str, origen: str, opciones: Opciones, titulo: str | None):
     t = _trabajos[tid]
-    t.update(paso="En cola…", progreso=0.0)
+    t.update(paso="En cola: otra canción se está analizando, espera un momento…", progreso=0.0)
     with _cola:
+        t["paso"], t["progreso"] = "Empezando…", 0.01
         carpeta = os.path.join(CARPETA, tid)
         try:
             analisis = analizar(origen, carpeta, opciones,
@@ -90,7 +104,14 @@ def api_rehacer(tid: str):
 
 @app.get("/")
 def inicio():
-    return render_template("index.html", version=__version__)
+    return render_template("index.html", version=__version__, en_internet=EN_INTERNET)
+
+
+@app.get("/sw.js")
+def service_worker():
+    # Debe servirse desde la raíz para que la app instalada cubra todo el sitio.
+    return send_file(os.path.join(app.static_folder, "sw.js"), mimetype="text/javascript",
+                     max_age=0)
 
 
 @app.post("/api/procesar")
@@ -125,7 +146,9 @@ def api_procesar():
         septimas=request.form.get("septimas") == "1",
         letra_internet=request.form.get("letra_internet") == "1",
     )
-    _trabajos[tid] = {"estado": "trabajando", "paso": "Iniciando…", "progreso": 0.0}
+    _limpiar_trabajos()
+    _trabajos[tid] = {"estado": "trabajando", "paso": "Iniciando…", "progreso": 0.0,
+                      "creado": time.time()}
     threading.Thread(target=_ejecutar, args=(tid, origen, opciones, titulo), daemon=True).start()
     return jsonify(id=tid)
 
@@ -172,7 +195,7 @@ def iniciar(puerto: int = 8765, abrir: bool = True):
 
     # Cargar el reconocedor de voz mientras la persona pega el link.
     threading.Thread(target=letra.precargar, args=(MODELO_RAPIDO, "small"), daemon=True).start()
-    ip = ip_local()
+    ip = None if EN_INTERNET else ip_local()
     print("\n" + "=" * 60)
     print("  GUITARRA MUSIC está funcionando")
     print(f"  En este computador:  http://localhost:{puerto}")
@@ -180,7 +203,7 @@ def iniciar(puerto: int = 8765, abrir: bool = True):
         print(f"  En tu celular (misma red Wi-Fi):  http://{ip}:{puerto}")
     print("  Para cerrar el programa cierra esta ventana o presiona Ctrl+C")
     print("=" * 60 + "\n")
-    if abrir:
+    if abrir and not EN_INTERNET:
         import webbrowser
 
         threading.Timer(1.5, lambda: webbrowser.open(f"http://localhost:{puerto}")).start()
