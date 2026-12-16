@@ -1,0 +1,89 @@
+name: Instalador de Windows
+
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instalador
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descargar Python portátil (python-build-standalone)
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $rel = gh api repos/astral-sh/python-build-standalone/releases/latest | ConvertFrom-Json
+          $asset = $rel.assets | Where-Object { $_.name -match '^cpython-3\.12\.\d+\+\d+-x86_64-pc-windows-msvc-install_only\.tar\.gz$' } | Select-Object -First 1
+          if (-not $asset) { throw "No se encontró Python 3.12 para Windows" }
+          Write-Host "Usando $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile python.tar.gz
+          New-Item -ItemType Directory -Force build | Out-Null
+          tar -xzf python.tar.gz -C build
+          build\python\python.exe --version
+
+      - name: Instalar dependencias dentro del Python portátil
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          build\python\python.exe -m pip install --upgrade pip
+          build\python\python.exe -m pip install --no-warn-script-location -r requirements.txt
+
+      - name: Prueba rápida en Windows (acordes, PDF y reconocedor de voz)
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:PYTHONPATH = "$PWD"
+          build\python\python.exe -c "import numpy as np, soundfile as sf; sr=16000; t=np.arange(sr*2)/sr; f=lambda m: sum(np.sin(2*np.pi*440*2**((n-69)/12)*t) for n in m); y=np.concatenate([f([48,52,55]),f([43,47,50]),f([45,48,52]),f([41,45,48])]*2); sf.write('prueba.wav',(y/np.abs(y).max()*0.8).astype('float32'),sr)"
+          build\python\python.exe -m guitarra prueba.wav --sin-letra --sin-internet -o salida_prueba
+          if (-not (Get-ChildItem salida_prueba\*.pdf)) { throw "No se generó el PDF" }
+          build\python\python.exe -c "import numpy as np; from guitarra.letra import transcribir; print(transcribir(np.zeros(16000*3, dtype=np.float32), 'tiny'))"
+          build\python\python.exe -c "import deno, yt_dlp, yt_dlp_ejs; print('deno', deno.find_deno_bin())"
+
+      - name: Limpiar archivos temporales
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Get-ChildItem build\python -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
+          Remove-Item -Recurse -Force guitarra\__pycache__ -ErrorAction SilentlyContinue
+
+      - name: Crear el instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = (Select-String -Path guitarra\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          & $iscc "/DVersion=$version" instalador\guitarra.iss
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup falló" }
+          Get-Item dist\Instalar_Guitarra_Music.exe | Format-List Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Instalar_Guitarra_Music
+          path: dist/Instalar_Guitarra_Music.exe
+          retention-days: 30
+
+      - name: Publicar en "Releases" (link fijo para compartir)
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release delete instalador --yes --cleanup-tag 2>$null
+          $PSNativeCommandUseErrorActionPreference = $true
+          $notas = "Descarga **Instalar_Guitarra_Music.exe**, ábrelo y sigue los pasos. Se crea un ícono en el escritorio.`n`nVersión del commit $env:GITHUB_SHA"
+          gh release create instalador dist/Instalar_Guitarra_Music.exe --target $env:GITHUB_SHA --title "Guitarra Music para Windows" --notes $notas
