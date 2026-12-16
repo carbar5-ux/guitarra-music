@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.pyc
+*.pdf
+*.txt
+!requirements.txt

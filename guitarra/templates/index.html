@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#B3261E">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/static/icono.svg">
+<link rel="apple-touch-icon" href="/static/icono.svg">
+<title>Guitarra Miusic</title>
+<style>
+  :root { --rojo:#B3261E; --fondo:#f6f2ee; --tarjeta:#fff; --texto:#1d1b20; --suave:#6b6470; --borde:#e2dbd5; }
+  @media (prefers-color-scheme: dark) {
+    :root { --fondo:#141218; --tarjeta:#1f1c24; --texto:#ece6f0; --suave:#a59fab; --borde:#36323c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background:var(--fondo); color:var(--texto); }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
+  header { display:flex; align-items:center; gap:12px; margin: 4px 0 18px; }
+  header img { width:44px; height:44px; }
+  h1 { font-size: 1.45rem; margin:0; }
+  header p { margin:2px 0 0; color:var(--suave); font-size:.9rem; }
+  .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:16px; padding:18px; margin-bottom:16px; }
+  label { display:block; font-weight:600; font-size:.92rem; margin-bottom:6px; }
+  input[type=url], input[type=number], select {
+    width:100%; font-size:16px; padding:12px; border-radius:10px; border:1px solid var(--borde);
+    background:var(--fondo); color:var(--texto); }
+  .fila { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:14px; }
+  .check { display:flex; gap:10px; align-items:center; font-weight:500; margin-top:12px; }
+  .check input { width:20px; height:20px; accent-color:var(--rojo); }
+  .o { text-align:center; color:var(--suave); margin:12px 0; font-size:.85rem; }
+  input[type=file] { width:100%; font-size:15px; }
+  details summary { cursor:pointer; color:var(--suave); font-size:.92rem; margin-top:14px; }
+  button, .boton { display:block; width:100%; margin-top:18px; padding:15px; border:0; border-radius:12px;
+           background:var(--rojo); color:#fff; font-size:1.05rem; font-weight:700; text-align:center;
+           text-decoration:none; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .barra { height:10px; background:var(--borde); border-radius:99px; overflow:hidden; margin-top:12px; }
+  .barra div { height:100%; width:0; background:var(--rojo); transition:width .4s; }
+  #paso { margin:0; font-weight:600; }
+  .error { color:#c62828; font-weight:600; }
+  pre { white-space:pre; overflow-x:auto; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 14px; line-height:1.35; background:var(--fondo); padding:14px; border-radius:10px; }
+  .nota { color:var(--suave); font-size:.82rem; margin-top:10px; }
+  @media (max-width: 480px) { pre { font-size: 12px; padding: 10px; } }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/static/icono.svg" alt="">
+    <div><h1>Guitarra Miusic</h1><p>Pega un link de YouTube y recibe la letra con acordes en PDF</p></div>
+  </header>
+
+  <form id="form" class="tarjeta">
+    <label for="url">Link de la canción en YouTube</label>
+    <input id="url" name="url" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off">
+    <div class="o">— o sube un archivo de audio (mp3, m4a, wav…) —</div>
+    <input id="archivo" name="archivo" type="file" accept="audio/*,video/*">
+
+    <details>
+      <summary>Opciones</summary>
+      <div class="fila">
+        <div>
+          <label for="idioma">Idioma de la letra</label>
+          <select id="idioma" name="idioma">
+            <option value="">Detectar</option><option value="es">Español</option>
+            <option value="en">Inglés</option><option value="pt">Portugués</option>
+            <option value="it">Italiano</option><option value="fr">Francés</option>
+          </select>
+        </div>
+        <div>
+          <label for="modelo">Precisión de la letra</label>
+          <select id="modelo" name="modelo">
+            <option value="base">Rápida</option>
+            <option value="small" selected>Normal</option>
+            <option value="medium">Alta (lenta)</option>
+          </select>
+        </div>
+      </div>
+      <div class="fila">
+        <div>
+          <label for="transponer">Transponer (semitonos)</label>
+          <input id="transponer" name="transponer" type="number" min="-11" max="11" value="0">
+        </div>
+        <div></div>
+      </div>
+      <label class="check"><input type="checkbox" name="cejilla" value="1" checked> Sugerir cejilla (capo) para acordes fáciles</label>
+      <label class="check"><input type="checkbox" name="latino" value="1"> Cifrado latino (Do, Re, Mi) en vez de americano (C, D, E)</label>
+      <label class="check"><input type="checkbox" name="sin_letra" value="1"> Solo acordes (sin letra, más rápido)</label>
+    </details>
+
+    <button id="enviar" type="submit">🎸 Sacar letra y acordes</button>
+  </form>
+
+  <section id="estado" class="tarjeta" hidden>
+    <p id="paso">Iniciando…</p>
+    <div class="barra"><div id="avance"></div></div>
+    <p class="nota">Una canción de 4 minutos tarda entre 1 y 5 minutos según tu equipo. No cierres esta página.</p>
+  </section>
+
+  <section id="resultado" class="tarjeta" hidden>
+    <h2 id="titulo" style="margin-top:0"></h2>
+    <a id="pdf" class="boton" href="#">⬇️ Descargar PDF</a>
+    <pre id="texto"></pre>
+    <p class="nota">La letra y los acordes se sacan automáticamente “de oído”: úsalos como base y corrige lo que no suene igual.</p>
+  </section>
+  <p class="nota" style="text-align:center">v{{ version }}</p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+$("form").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const datos = new FormData($("form"));
+  if (!datos.get("url") && !$("archivo").files.length) { alert("Pega un link de YouTube o elige un archivo."); return; }
+  if (!$("archivo").files.length) datos.delete("archivo");
+  $("enviar").disabled = true; $("resultado").hidden = true; $("estado").hidden = false;
+  $("paso").className = ""; $("paso").textContent = "Enviando…"; $("avance").style.width = "0";
+  try {
+    const r = await fetch("/api/procesar", { method: "POST", body: datos });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || "Error");
+    seguir(j.id);
+  } catch (e) { fallo(e.message); }
+});
+function fallo(msg) { $("paso").textContent = "⚠️ " + msg; $("paso").className = "error"; $("enviar").disabled = false; }
+async function seguir(id) {
+  try {
+    const j = await (await fetch("/api/estado/" + id)).json();
+    $("paso").textContent = j.paso || "";
+    $("avance").style.width = Math.round((j.progreso || 0) * 100) + "%";
+    if (j.estado === "listo") {
+      $("estado").hidden = true; $("resultado").hidden = false; $("enviar").disabled = false;
+      $("titulo").textContent = j.titulo; $("texto").textContent = j.texto; $("pdf").href = "/descargar/" + id;
+      $("resultado").scrollIntoView({ behavior: "smooth" });
+    } else if (j.estado === "error") { fallo(j.error); }
+    else setTimeout(() => seguir(id), 1500);
+  } catch (e) { setTimeout(() => seguir(id), 3000); }
+}
+</script>
+</body>
+</html>

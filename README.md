@@ -1,0 +1,109 @@
+# 🎸 Guitarra Miusic
+
+Pegas el link de una canción de YouTube y el programa **la escucha**, saca la **letra** y los
+**acordes de guitarra** (cifrado americano: C, Dm, G…) y te entrega un **PDF** con los acordes
+encima de cada palabra, más los diagramas de cómo se toca cada acorde.
+
+Funciona en **PC (Windows, Mac, Linux)** y se usa también desde el **celular** (Android o iPhone)
+a través del navegador.
+
+## ¿Qué hace?
+
+1. Descarga solo el audio del video de YouTube (o usa un archivo mp3/m4a/wav que subas).
+2. Escucha la armonía y detecta los acordes mayores y menores y la tonalidad.
+3. Transcribe la letra con reconocimiento de voz (Whisper), palabra por palabra y con tiempos.
+4. Pone cada acorde sobre la palabra en que suena.
+5. Si la canción tiene muchos acordes con cejilla, sugiere dónde poner el **capo** para usar
+   formas fáciles (G, C, D, Em, Am…).
+6. Genera el PDF: letra, acordes, tono, tempo y diagramas de los acordes.
+
+También puedes **transponer** la canción, elegir el idioma, usar cifrado latino (Do, Re, Mi)
+o pedir solo los acordes.
+
+## Instalación (fácil, un doble clic)
+
+1. Descarga este proyecto: botón verde **Code → Download ZIP** y descomprímelo.
+2. Abre el programa:
+
+| Sistema | Qué hacer |
+|---|---|
+| **Windows** | Doble clic en `Abrir_Guitarra_Windows.bat` |
+| **Mac** | Doble clic en `Abrir_Guitarra_Mac.command` (si Mac lo bloquea: clic derecho → Abrir) |
+| **Linux** | Ejecuta `./abrir_guitarra.sh` |
+
+La **primera vez** instala todo solo (unos minutos; necesita internet). En Windows, si no tienes
+Python, intenta instalarlo automáticamente; si no puede, abre la página para descargar
+**Python 3.12** (marca la casilla *"Add Python to PATH"*). En Mac, instala Python 3.12 desde
+[python.org](https://www.python.org/downloads/).
+
+La primera canción tarda más porque se descarga el modelo de reconocimiento de voz (~500 MB
+para la precisión "Normal"). Las siguientes veces abre directamente.
+
+Se abrirá el navegador con la aplicación. **No cierres la ventana negra** mientras la uses.
+
+## Usarlo desde el celular 📱
+
+1. Abre el programa en tu PC como se explica arriba.
+2. En la ventana negra aparecerá una dirección como:
+   ```
+   En tu celular (misma red Wi-Fi):  http://192.168.1.25:8765
+   ```
+3. Con el celular conectado **al mismo Wi-Fi**, abre esa dirección en Chrome o Safari.
+4. Opcional: menú del navegador → **"Agregar a la pantalla de inicio"** para tenerlo como app.
+
+Desde el celular puedes pegar el link de YouTube (botón *Compartir → Copiar link* en la app de
+YouTube) o subir un audio del teléfono, y descargar el PDF directo al celular.
+
+> Si Windows pregunta si permitir el acceso a la red, elige **Permitir** (redes privadas);
+> si no, el celular no podrá conectarse.
+
+¿Lo quieres en el celular sin depender del PC? Ver *Usarlo en la nube* más abajo.
+
+## Uso desde la línea de comandos (opcional)
+
+```bash
+python -m guitarra "https://youtu.be/XXXXXXXX" -o mis_canciones
+```
+
+Opciones: `-i es` (idioma), `-m base|small|medium` (precisión de la letra), `-t -2`
+(transponer), `--sin-cejilla`, `--latino`, `--sin-letra`.
+
+## Usarlo en la nube (para entrar desde cualquier lugar)
+
+Hay un `Dockerfile` listo para subirlo a un servicio como Render, Railway, Fly.io o un servidor
+propio:
+
+```bash
+docker build -t guitarra-miusic .
+```
+
+```bash
+docker run -p 8765:8765 -v guitarra_datos:/datos guitarra-miusic
+```
+
+Ojo: YouTube suele bloquear las descargas desde servidores en la nube. Si pasa, sube el archivo
+de audio en vez del link (eso siempre funciona).
+
+## Consejos y límites
+
+- Es un programa que saca las cosas **"de oído", automáticamente**: acierta bien en canciones
+  con guitarra o piano claros, y se equivoca más con mucha distorsión, percusión o
+  arreglos complejos. Úsalo como base y corrige de oído lo que no suene igual.
+- Detecta acordes **mayores y menores** (no séptimas, sus4, etc.).
+- Para la letra, la precisión **"Alta"** es mejor pero bastante más lenta en PCs sin tarjeta
+  gráfica.
+- Si YouTube deja de descargar, actualiza el descargador:
+  `.venv\Scripts\python -m pip install -U yt-dlp` (Windows) o
+  `.venv/bin/python -m pip install -U yt-dlp` (Mac/Linux).
+- Úsalo para tu práctica personal y respeta los derechos de autor de las canciones.
+
+## Cómo está hecho
+
+| Archivo | Función |
+|---|---|
+| `guitarra/descarga.py` | Descarga el audio (yt-dlp) y lo decodifica (PyAV, no requiere ffmpeg) |
+| `guitarra/acordes.py` | Cromagrama + plantillas de acordes + Viterbi, tonalidad y capo sugerido |
+| `guitarra/letra.py` | Transcripción con faster-whisper y tiempos por palabra |
+| `guitarra/cancionero.py` | Alinea acordes con las palabras, transpone |
+| `guitarra/pdf.py` | Genera el PDF con reportlab, incluidos los diagramas de acordes |
+| `guitarra/web.py` | Aplicación web (Flask + waitress) para PC y celular |
