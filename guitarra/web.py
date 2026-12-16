@@ -61,6 +61,9 @@ def _ejecutar(tid: str, origen: str, opciones: Opciones, titulo: str | None):
 def _error_amigable(e: Exception) -> str:
     msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "").strip()
     bajo = msg.lower()
+    if ("403" in msg or "sign in to confirm" in bajo or "bot" in bajo) and EN_INTERNET:
+        return ("YouTube no deja descargar desde servidores de internet. Sube el archivo de "
+                "audio de la canción con el botón de arriba (mp3, m4a…) y funcionará igual.")
     if "403" in msg or "sign in to confirm" in bajo or "bot" in bajo:
         return ("YouTube bloqueó la descarga. Cierra el programa y vuelve a abrirlo (se "
                 "actualiza solo). Si sigue igual, descarga el audio con otra app y súbelo con "
