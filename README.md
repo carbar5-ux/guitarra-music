@@ -10,7 +10,8 @@ a través del navegador.
 ## ¿Qué hace?
 
 1. Descarga solo el audio del video de YouTube (o usa un archivo mp3/m4a/wav que subas).
-2. Escucha la armonía y detecta los acordes mayores y menores y la tonalidad.
+2. Escucha la armonía y detecta los acordes mayores, menores y de **séptima** (7, maj7, m7)
+   y la tonalidad.
 3. Transcribe la letra con reconocimiento de voz (Whisper), palabra por palabra y con tiempos.
 4. Pone cada acorde sobre la palabra en que suena.
 5. Si la canción tiene muchos acordes con cejilla, sugiere dónde poner el **capo** para usar
@@ -66,7 +67,7 @@ python -m guitarra "https://youtu.be/XXXXXXXX" -o mis_canciones
 ```
 
 Opciones: `-i es` (idioma), `-m base|small|medium` (precisión de la letra), `-t -2`
-(transponer), `--sin-cejilla`, `--latino`, `--sin-letra`.
+(transponer), `--sin-cejilla`, `--latino`, `--sin-letra`, `--sin-septimas`.
 
 ## Usarlo en la nube (para entrar desde cualquier lugar)
 
@@ -89,7 +90,9 @@ de audio en vez del link (eso siempre funciona).
 - Es un programa que saca las cosas **"de oído", automáticamente**: acierta bien en canciones
   con guitarra o piano claros, y se equivoca más con mucha distorsión, percusión o
   arreglos complejos. Úsalo como base y corrige de oído lo que no suene igual.
-- Detecta acordes **mayores y menores** (no séptimas, sus4, etc.).
+- Detecta acordes **mayores, menores y de séptima** (C7, Cmaj7, Cm7). No detecta sus4, dim,
+  aumentados ni novenas. Si ves séptimas que no suenan, desmarca *"Detectar acordes de
+  séptima"* en Opciones (o usa `--sin-septimas`).
 - Para la letra, la precisión **"Alta"** es mejor pero bastante más lenta en PCs sin tarjeta
   gráfica.
 - Si YouTube deja de descargar, actualiza el descargador:
@@ -102,7 +105,7 @@ de audio en vez del link (eso siempre funciona).
 | Archivo | Función |
 |---|---|
 | `guitarra/descarga.py` | Descarga el audio (yt-dlp) y lo decodifica (PyAV, no requiere ffmpeg) |
-| `guitarra/acordes.py` | Cromagrama + plantillas de acordes + Viterbi, tonalidad y capo sugerido |
+| `guitarra/acordes.py` | Cromagrama + plantillas de acordes + Viterbi, séptimas, tonalidad y capo sugerido |
 | `guitarra/letra.py` | Transcripción con faster-whisper y tiempos por palabra |
 | `guitarra/cancionero.py` | Alinea acordes con las palabras, transpone |
 | `guitarra/pdf.py` | Genera el PDF con reportlab, incluidos los diagramas de acordes |

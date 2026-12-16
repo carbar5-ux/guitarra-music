@@ -13,7 +13,9 @@ LATINO = {"C": "Do", "D": "Re", "E": "Mi", "F": "Fa", "G": "Sol", "A": "La", "B"
 # Tonalidades que se escriben con bemoles (mayores y menores relativas).
 _TONOS_BEMOL = {5, 10, 3, 8, 1}  # F, Bb, Eb, Ab, Db
 
-CALIDADES = {"": (0, 4, 7), "m": (0, 3, 7)}
+CALIDADES = {"": (0, 4, 7), "m": (0, 3, 7),
+             "7": (0, 4, 7, 10), "maj7": (0, 4, 7, 11), "m7": (0, 3, 7, 10)}
+TRIADAS = ("", "m")
 
 
 @dataclass
@@ -21,7 +23,7 @@ class Acorde:
     inicio: float
     fin: float
     raiz: int | None  # 0=C … 11=B; None = sin acorde (silencio / percusión)
-    calidad: str = ""  # "" mayor, "m" menor
+    calidad: str = ""  # "" mayor, "m" menor, "7", "maj7", "m7"
 
     def transponer(self, semitonos: int) -> "Acorde":
         if self.raiz is None:
@@ -63,59 +65,90 @@ def nombre_tonalidad(t: Tonalidad, latino: bool = False) -> str:
 
 # ---------------------------------------------------------------- detección
 
-def _plantillas() -> tuple[np.ndarray, list[tuple[int | None, str]]]:
+_PESOS = {0: 1.0, 3: 0.85, 4: 0.85, 7: 0.75, 10: 0.7, 11: 0.7}
+PENALIDAD_SEPTIMA = 0.01  # una séptima solo gana si su nota suena de verdad
+PESO_BAJO = 0.22           # cuánto ayuda que la nota grave sea la raíz
+
+
+def _plantillas(septimas: bool) -> tuple[np.ndarray, list[tuple[int | None, str]]]:
     filas, etiquetas = [], []
-    for calidad, intervalos in CALIDADES.items():
+    calidades = CALIDADES if septimas else {k: CALIDADES[k] for k in TRIADAS}
+    for calidad, intervalos in calidades.items():
         for raiz in range(12):
             v = np.zeros(12)
-            for i, peso in zip(intervalos, (1.0, 0.8, 0.9)):
-                v[(raiz + i) % 12] = peso
+            for i in intervalos:
+                v[(raiz + i) % 12] = _PESOS[i]
             filas.append(v / np.linalg.norm(v))
             etiquetas.append((raiz, calidad))
     return np.array(filas), etiquetas
 
 
-def detectar_acordes(y: np.ndarray, sr: int, progreso=None) -> tuple[list[Acorde], float]:
+def _grilla(beats: np.ndarray, n_frames: int, max_frames: int) -> np.ndarray:
+    """Pulsos del tema, subdivididos para que ningún tramo sea más largo que max_frames."""
+    import librosa
+
+    beats = librosa.util.fix_frames(beats, x_min=0, x_max=n_frames)
+    puntos = [int(beats[0])]
+    for f in beats[1:]:
+        f = int(f)
+        partes = max(1, int(np.ceil((f - puntos[-1]) / max_frames)))
+        paso = (f - puntos[-1]) / partes
+        base = puntos[-1]
+        puntos.extend(int(round(base + paso * k)) for k in range(1, partes + 1))
+    return np.unique(np.array(puntos))
+
+
+def detectar_acordes(y: np.ndarray, sr: int, progreso=None,
+                     septimas: bool = True) -> tuple[list[Acorde], float]:
     """Devuelve (lista de acordes, tempo en BPM)."""
     import librosa
 
     hop = 512
     y_arm = librosa.effects.harmonic(y, margin=4)
     if progreso:
-        progreso(0.3)
+        progreso(0.25)
     chroma = librosa.feature.chroma_cqt(y=y_arm, sr=sr, hop_length=hop, bins_per_octave=36)
+    # Cromagrama solo de los graves (E1 a E3) para saber qué nota hace el bajo.
+    fmin = librosa.note_to_hz("E1")
+    graves = np.abs(librosa.cqt(y_arm, sr=sr, hop_length=hop, fmin=fmin, n_bins=24,
+                                bins_per_octave=12))
+    bajo = librosa.feature.chroma_cqt(C=graves, sr=sr, hop_length=hop, fmin=fmin,
+                                      bins_per_octave=12, n_octaves=2)
     if progreso:
         progreso(0.6)
     tempo, beats = librosa.beat.beat_track(y=y, sr=sr, hop_length=hop)
     tempo = float(np.atleast_1d(tempo)[0])
-    n_frames = chroma.shape[1]
-    beats = librosa.util.fix_frames(beats, x_min=0, x_max=n_frames)
-    if len(beats) < 3:  # sin pulso claro: ventanas fijas de ~0.5 s
-        beats = np.arange(0, n_frames + 1, max(1, int(0.5 * sr / hop)))
-        beats = librosa.util.fix_frames(beats, x_min=0, x_max=n_frames)
+    n_frames = min(chroma.shape[1], bajo.shape[1])
+    chroma, bajo = chroma[:, :n_frames], bajo[:, :n_frames]
+    grilla = _grilla(beats, n_frames, max_frames=max(1, int(0.7 * sr / hop)))
 
-    sync = librosa.util.sync(chroma, beats, aggregate=np.median)
+    sync = librosa.util.sync(chroma, grilla, aggregate=np.median)
+    sync_bajo = librosa.util.sync(bajo, grilla, aggregate=np.mean)
     rms = librosa.feature.rms(y=y, hop_length=hop)[0]
-    energia = librosa.util.sync(rms[None, :n_frames], beats, aggregate=np.mean)[0]
+    energia = librosa.util.sync(rms[None, :n_frames], grilla, aggregate=np.mean)[0]
 
-    plantillas, etiquetas = _plantillas()
+    plantillas, etiquetas = _plantillas(septimas)
     norm = sync / (np.linalg.norm(sync, axis=0, keepdims=True) + 1e-9)
-    sim = plantillas @ norm  # (24, n_beats)
+    sim = plantillas @ norm  # (n_acordes, n_tramos)
+    bajo_rel = sync_bajo / (sync_bajo.max(axis=0, keepdims=True) + 1e-9)
+    for k, (raiz, calidad) in enumerate(etiquetas):
+        sim[k] += PESO_BAJO * (bajo_rel[raiz] - 1)  # castiga si la raíz no está en el bajo
+        if calidad not in TRIADAS:
+            sim[k] -= PENALIDAD_SEPTIMA
 
     # Estado extra "sin acorde" para partes en silencio.
     umbral = 0.08 * (np.max(energia) + 1e-9)
-    sin_acorde = np.where(energia < umbral, 1.0, 0.35)[None, :]
+    sin_acorde = np.where(energia < umbral, 1.0, 0.3)[None, :]
     puntajes = np.vstack([sim, sin_acorde])
-    prob = np.exp(12 * puntajes)
+    prob = np.exp(14 * puntajes)
     prob /= prob.sum(axis=0, keepdims=True)
 
-    n_estados = prob.shape[0]
-    trans = librosa.sequence.transition_loop(n_estados, 0.75)
+    trans = librosa.sequence.transition_loop(prob.shape[0], 0.8)
     camino = librosa.sequence.viterbi(prob, trans)
     if progreso:
         progreso(0.9)
 
-    tiempos = librosa.frames_to_time(beats, sr=sr, hop_length=hop)
+    tiempos = librosa.frames_to_time(grilla, sr=sr, hop_length=hop)
     etiquetas = etiquetas + [(None, "")]
     acordes: list[Acorde] = []
     for i, estado in enumerate(camino):
@@ -125,7 +158,42 @@ def detectar_acordes(y: np.ndarray, sr: int, progreso=None) -> tuple[list[Acorde
             acordes[-1].fin = fin
         else:
             acordes.append(Acorde(ini, fin, raiz, cal))
-    return _limpiar(acordes), tempo
+    acordes = _limpiar(acordes)
+    if septimas:
+        _reforzar_septimas(acordes, sync, tiempos[:-1])
+    return acordes, tempo
+
+
+def _reforzar_septimas(acordes: list[Acorde], sync: np.ndarray, inicios: np.ndarray,
+                       rel_triada: float = 0.6, rel_fondo: float = 3.0):
+    """Segundo paso: una tríada pasa a séptima si esa nota suena casi como las del acorde.
+
+    `rel_triada`: la séptima debe tener al menos ese % de la nota más débil de la tríada.
+    `rel_fondo`: y ser varias veces más fuerte que las notas ajenas al acorde (evita que
+    los armónicos o una nota de paso de la melodía la inventen).
+    """
+    for a in acordes:
+        if a.raiz is None or a.calidad not in TRIADAS:
+            continue
+        sel = (inicios >= a.inicio - 1e-3) & (inicios < a.fin - 1e-3)
+        if not sel.any():
+            continue
+        c = np.median(sync[:, sel], axis=1)
+        c = c / (c.max() + 1e-9)
+        nota = lambda i: c[(a.raiz + i) % 12]  # noqa: E731
+        triada = CALIDADES[a.calidad]
+        debil = min(nota(i) for i in triada)
+        fondo = float(np.median([nota(i) for i in range(12) if i not in (*triada, 10, 11)]))
+        candidatos = {"7": 10, "maj7": 11} if a.calidad == "" else {"m7": 10}
+        mejor, valor = None, 0.0
+        for nombre, i in candidatos.items():
+            v = nota(i)
+            if v >= rel_triada * debil and v >= rel_fondo * fondo and v >= 0.15 and v > valor:
+                mejor, valor = nombre, v
+        if mejor and a.calidad == "" and abs(nota(10) - nota(11)) < 0.1:
+            mejor = None  # las dos séptimas parejas: dudoso, se deja la tríada
+        if mejor:
+            a.calidad = mejor
 
 
 def _limpiar(acordes: list[Acorde], minimo: float = 0.35) -> list[Acorde]:
@@ -166,7 +234,10 @@ def estimar_tonalidad(acordes: list[Acorde]) -> Tonalidad:
 # ---------------------------------------------------------------- cejilla
 
 # Acordes "fáciles" en posición abierta (sin cejilla).
-_FACILES = {(0, ""), (2, ""), (4, ""), (7, ""), (9, ""), (2, "m"), (4, "m"), (9, "m")}
+_FACILES = {(0, ""), (2, ""), (4, ""), (7, ""), (9, ""), (2, "m"), (4, "m"), (9, "m"),
+            (0, "7"), (2, "7"), (4, "7"), (7, "7"), (9, "7"), (11, "7"),
+            (0, "maj7"), (2, "maj7"), (5, "maj7"), (7, "maj7"), (9, "maj7"),
+            (2, "m7"), (4, "m7"), (9, "m7")}
 
 
 def sugerir_cejilla(acordes: list[Acorde], maximo: int = 7) -> int:

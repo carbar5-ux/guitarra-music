@@ -21,6 +21,7 @@ class Opciones:
     cejilla: bool = True         # sugerir cejilla para usar acordes fáciles
     latino: bool = False         # False = cifrado americano (C, D, E...)
     sin_letra: bool = False      # solo acordes (más rápido)
+    septimas: bool = True        # detectar acordes de séptima (7, maj7, m7)
 
 
 def nombre_archivo(titulo: str) -> str:
@@ -40,7 +41,8 @@ def procesar(origen: str, carpeta: str, opciones: Opciones | None = None,
     aviso("Escuchando los acordes…", 0.10)
     acordes, tempo = detectar_acordes(audio.muestras, audio.sr,
                                       progreso=lambda f: aviso("Escuchando los acordes…",
-                                                               0.10 + 0.25 * f))
+                                                               0.10 + 0.25 * f),
+                                      septimas=op.septimas)
     versos = []
     if not op.sin_letra:
         aviso("Cargando el reconocedor de voz (la primera vez se descarga)…", 0.36)
