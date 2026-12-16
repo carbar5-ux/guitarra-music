@@ -50,6 +50,7 @@
   button.chico { width:auto; margin:0; padding:10px 14px; font-size:.95rem; border-radius:10px; }
   .ajustes .cargando { opacity:.5; pointer-events:none; }
   .firma { text-align:center; font-size:.72rem; color:color-mix(in srgb, var(--suave) 55%, transparent); margin-top:22px; letter-spacing:.02em; }
+  .firma .corazon { color:#e0245e; }
   .firma .rev { color:var(--rojo); font-size:.66rem; font-weight:600; opacity:1; }
   @media (prefers-color-scheme: dark) { .firma .rev { color:#ff6b5e; } }
   [hidden] { display:none !important; }
@@ -127,7 +128,7 @@
     <pre id="texto"></pre>
     <p class="nota">La letra y los acordes se sacan automáticamente “de oído”: úsalos como base y corrige lo que no suene igual.</p>
   </section>
-  <footer class="firma">Hecho con ♥ para los amantes de la música · <span class="rev">v{{ version }}</span></footer>
+  <footer class="firma">Hecho con <span class="corazon">♥</span> para los amantes de la música · <span class="rev">v{{ version }}</span></footer>
 </main>
 <script>
 const $ = (id) => document.getElementById(id);
