@@ -47,7 +47,7 @@ def _ascii(texto: str) -> str:
 def generar_pdf(cancion: Cancion, ruta: str) -> str:
     c = canvas.Canvas(ruta, pagesize=A4)
     c.setTitle(cancion.titulo)
-    c.setAuthor("Guitarra Miusic")
+    c.setAuthor("Guitarra Music")
     ancho, alto = A4
     max_cols = int((ancho - 2 * MARGEN) / ANCHO_CHAR)
     pagina = [1]

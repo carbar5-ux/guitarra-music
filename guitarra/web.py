@@ -14,10 +14,11 @@ from flask import Flask, abort, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
 from . import __version__
-from .proceso import Opciones, procesar
+from . import letra
+from .proceso import MODELO_RAPIDO, Opciones, analizar, armar, escribir_pdf
 
 CARPETA = os.environ.get("GUITARRA_CARPETA") or os.path.join(tempfile.gettempdir(),
-                                                             "guitarra_miusic")
+                                                             "guitarra_music")
 os.makedirs(CARPETA, exist_ok=True)
 
 app = Flask(__name__)
@@ -33,11 +34,11 @@ def _ejecutar(tid: str, origen: str, opciones: Opciones, titulo: str | None):
     with _cola:
         carpeta = os.path.join(CARPETA, tid)
         try:
-            cancion, pdf = procesar(origen, carpeta, opciones,
-                                    progreso=lambda p, f: t.update(paso=p, progreso=f),
-                                    titulo=titulo)
-            t.update(estado="listo", pdf=pdf, titulo=cancion.titulo, texto=cancion.como_texto(),
-                     tono=cancion.tonalidad, cejilla=cancion.cejilla)
+            analisis = analizar(origen, carpeta, opciones,
+                                lambda p, f: t.update(paso=p, progreso=f), titulo)
+            t.update(paso="Armando el cancionero…", progreso=0.98)
+            t["analisis"], t["opciones"], t["carpeta"] = analisis, opciones, carpeta
+            _publicar(t, armar(analisis, opciones))
         except Exception as e:  # noqa: BLE001 - se muestra el error al usuario
             traceback.print_exc()
             t.update(estado="error", error=_error_amigable(e))
@@ -57,6 +58,34 @@ def _error_amigable(e: Exception) -> str:
     if "huggingface" in bajo or "connection" in bajo or "getaddrinfo" in bajo:
         return "No se pudo conectar a internet para descargar el audio o el modelo de voz."
     return msg or e.__class__.__name__
+
+
+def _publicar(t: dict, cancion, sufijo: str = ""):
+    t["pdf"] = escribir_pdf(cancion, t["carpeta"], sufijo)
+    t["version"] = t.get("version", 0) + 1
+    op = t["opciones"]
+    t.update(estado="listo", titulo=cancion.titulo, texto=cancion.como_texto(),
+             tono=cancion.tonalidad, cejilla=cancion.cejilla, transponer=op.transponer,
+             con_cejilla=op.cejilla, latino=op.latino)
+
+
+@app.post("/api/rehacer/<tid>")
+def api_rehacer(tid: str):
+    """Cambia tono, cejilla o cifrado sin volver a escuchar la canción (instantáneo)."""
+    t = _trabajos.get(tid)
+    if not t or "analisis" not in t:
+        abort(404)
+    op = t["opciones"]
+    datos = request.get_json(silent=True) or {}
+    if "transponer" in datos:
+        op.transponer = max(-11, min(11, int(datos["transponer"])))
+    if "cejilla" in datos:
+        op.cejilla = bool(datos["cejilla"])
+    if "latino" in datos:
+        op.latino = bool(datos["latino"])
+    sufijo = f"_{op.transponer:+d}" if op.transponer else ""
+    _publicar(t, armar(t["analisis"], op), sufijo)
+    return api_estado(tid)
 
 
 @app.get("/")
@@ -104,7 +133,8 @@ def api_procesar():
 @app.get("/api/estado/<tid>")
 def api_estado(tid: str):
     t = _trabajos.get(tid) or abort(404)
-    return jsonify({k: v for k, v in t.items() if k != "pdf"})
+    ocultos = {"pdf", "analisis", "opciones", "carpeta"}
+    return jsonify({k: v for k, v in t.items() if k not in ocultos})
 
 
 @app.get("/descargar/<tid>")
@@ -119,10 +149,12 @@ def descargar(tid: str):
 @app.get("/manifest.webmanifest")
 def manifest():
     return jsonify({
-        "name": "Guitarra Miusic", "short_name": "Guitarra",
+        "name": "Guitarra Music", "short_name": "Guitarra",
         "start_url": "/", "display": "standalone",
         "background_color": "#1d1b20", "theme_color": "#B3261E",
-        "icons": [{"src": "/static/icono.svg", "sizes": "any", "type": "image/svg+xml"}],
+        "icons": [{"src": "/static/icono-192.png", "sizes": "192x192", "type": "image/png"},
+                  {"src": "/static/icono-512.png", "sizes": "512x512", "type": "image/png"},
+                  {"src": "/static/icono.svg", "sizes": "any", "type": "image/svg+xml"}],
     })
 
 
@@ -138,9 +170,11 @@ def ip_local() -> str | None:
 def iniciar(puerto: int = 8765, abrir: bool = True):
     from waitress import serve
 
+    # Cargar el reconocedor de voz mientras la persona pega el link.
+    threading.Thread(target=letra.precargar, args=(MODELO_RAPIDO, "small"), daemon=True).start()
     ip = ip_local()
     print("\n" + "=" * 60)
-    print("  GUITARRA MIUSIC está funcionando")
+    print("  GUITARRA MUSIC está funcionando")
     print(f"  En este computador:  http://localhost:{puerto}")
     if ip:
         print(f"  En tu celular (misma red Wi-Fi):  http://{ip}:{puerto}")

@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Guitarra Miusic
+title Guitarra Music
 cd /d "%~dp0"
 
 rem ---- Buscar Python (3.10 a 3.13) ----
@@ -31,7 +31,7 @@ set "MARCA="
 if exist ".venv\instalado.txt" set /p MARCA=<".venv\instalado.txt"
 if not exist ".venv\Scripts\python.exe" (
   echo.
-  echo  Primera vez: instalando Guitarra Miusic. Esto tarda unos minutos...
+  echo  Primera vez: instalando Guitarra Music. Esto tarda unos minutos...
   echo.
   %PY% -m venv .venv || goto :error
   set "MARCA="

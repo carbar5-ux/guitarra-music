@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Guitarra Miusic - Mac y Linux. Doble clic (Mac: "Abrir_Guitarra_Mac.command") o: ./abrir_guitarra.sh
+# Guitarra Music - Mac y Linux. Doble clic (Mac: "Abrir_Guitarra_Mac.command") o: ./abrir_guitarra.sh
 set -e
 cd "$(dirname "$0")"
 
@@ -18,7 +18,7 @@ fi
 
 VERSION=v2
 if [ ! -x .venv/bin/python ]; then
-  echo "Primera vez: instalando Guitarra Miusic. Esto tarda unos minutos..."
+  echo "Primera vez: instalando Guitarra Music. Esto tarda unos minutos..."
   rm -rf .venv
   "$PY" -m venv .venv
 fi

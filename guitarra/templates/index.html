@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#B3261E">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/static/icono.svg">
-<link rel="apple-touch-icon" href="/static/icono.svg">
-<title>Guitarra Miusic</title>
+<link rel="apple-touch-icon" href="/static/icono-192.png">
+<title>Guitarra Music</title>
 <style>
   :root { --rojo:#B3261E; --fondo:#f6f2ee; --tarjeta:#fff; --texto:#1d1b20; --suave:#6b6470; --borde:#e2dbd5; }
   @media (prefers-color-scheme: dark) {
@@ -17,9 +17,9 @@
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          background:var(--fondo); color:var(--texto); }
   main { max-width: 760px; margin: 0 auto; padding: 20px 16px 48px; }
-  header { display:flex; align-items:center; gap:12px; margin: 4px 0 18px; }
-  header img { width:44px; height:44px; }
-  h1 { font-size: 1.45rem; margin:0; }
+  header { display:flex; align-items:center; gap:16px; margin: 4px 0 20px; }
+  header img { width:84px; height:84px; border-radius:20px; box-shadow:0 6px 18px rgba(0,0,0,.35); flex-shrink:0; }
+  h1 { font-size: 1.7rem; margin:0; letter-spacing:-.01em; }
   header p { margin:2px 0 0; color:var(--suave); font-size:.9rem; }
   .tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:16px; padding:18px; margin-bottom:16px; }
   label { display:block; font-weight:600; font-size:.92rem; margin-bottom:6px; }
@@ -44,6 +44,11 @@
         font-size: 14px; line-height:1.35; background:var(--fondo); padding:14px; border-radius:10px; }
   .nota { color:var(--suave); font-size:.82rem; margin-top:10px; }
   @media (max-width: 480px) { pre { font-size: 12px; padding: 10px; } }
+  .ajustes { margin-top:16px; padding:14px; border:1px solid var(--borde); border-radius:12px; }
+  .tono { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .tono span { font-weight:700; text-align:center; flex:1; }
+  button.chico { width:auto; margin:0; padding:10px 14px; font-size:.95rem; border-radius:10px; }
+  .ajustes .cargando { opacity:.5; pointer-events:none; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -51,7 +56,7 @@
 <main>
   <header>
     <img src="/static/icono.svg" alt="">
-    <div><h1>Guitarra Miusic</h1><p>Pega un link de YouTube y recibe la letra con acordes en PDF</p></div>
+    <div><h1>Guitarra Music</h1><p>Pega un link de YouTube y recibe la letra con acordes en PDF</p></div>
   </header>
 
   <form id="form" class="tarjeta">
@@ -106,6 +111,16 @@
   <section id="resultado" class="tarjeta" hidden>
     <h2 id="titulo" style="margin-top:0"></h2>
     <a id="pdf" class="boton" href="#">⬇️ Descargar PDF</a>
+    <div class="ajustes">
+      <div class="tono">
+        <button type="button" class="chico" data-paso="-1" aria-label="Bajar medio tono">− ½ tono</button>
+        <span id="tonoTxt">Tono original</span>
+        <button type="button" class="chico" data-paso="1" aria-label="Subir medio tono">+ ½ tono</button>
+      </div>
+      <label class="check"><input type="checkbox" id="rCejilla"> Sugerir cejilla (capo)</label>
+      <label class="check"><input type="checkbox" id="rLatino"> Cifrado latino (Do, Re, Mi)</label>
+      <p class="nota" id="tonalidad"></p>
+    </div>
     <pre id="texto"></pre>
     <p class="nota">La letra y los acordes se sacan automáticamente “de oído”: úsalos como base y corrige lo que no suene igual.</p>
   </section>
@@ -135,12 +150,37 @@ async function seguir(id) {
     $("avance").style.width = Math.round((j.progreso || 0) * 100) + "%";
     if (j.estado === "listo") {
       $("estado").hidden = true; $("resultado").hidden = false; $("enviar").disabled = false;
-      $("titulo").textContent = j.titulo; $("texto").textContent = j.texto; $("pdf").href = "/descargar/" + id;
-      $("resultado").scrollIntoView({ behavior: "smooth" });
+      mostrar(id, j); $("resultado").scrollIntoView({ behavior: "smooth" });
     } else if (j.estado === "error") { fallo(j.error); }
     else setTimeout(() => seguir(id), 1500);
   } catch (e) { setTimeout(() => seguir(id), 3000); }
 }
+let actual = null;
+function mostrar(id, j) {
+  actual = { id, ...j };
+  $("titulo").textContent = j.titulo; $("texto").textContent = j.texto;
+  $("pdf").href = "/descargar/" + id + "?v=" + j.version;
+  const n = j.transponer || 0;
+  $("tonoTxt").textContent = n ? (n > 0 ? "+" : "") + n + " semitonos" : "Tono original";
+  $("rCejilla").checked = j.con_cejilla; $("rLatino").checked = j.latino;
+  $("tonalidad").textContent = "Tono: " + j.tono + (j.cejilla ? " · Cejilla en traste " + j.cejilla : "");
+}
+async function rehacer(cambios) {
+  if (!actual) return;
+  document.querySelector(".ajustes").classList.add("cargando");
+  try {
+    const r = await fetch("/api/rehacer/" + actual.id, { method: "POST",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios) });
+    if (r.ok) mostrar(actual.id, await r.json());
+  } finally { document.querySelector(".ajustes").classList.remove("cargando"); }
+}
+document.querySelectorAll("[data-paso]").forEach(b => b.addEventListener("click", () => {
+  let n = (actual.transponer || 0) + Number(b.dataset.paso);
+  if (n > 11) n -= 12; if (n < -11) n += 12;
+  rehacer({ transponer: n });
+}));
+$("rCejilla").addEventListener("change", e => rehacer({ cejilla: e.target.checked }));
+$("rLatino").addEventListener("change", e => rehacer({ latino: e.target.checked }));
 </script>
 </body>
 </html>

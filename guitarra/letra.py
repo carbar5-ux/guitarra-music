@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import glob
+import os
+import sys
+import threading
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -27,16 +31,45 @@ class Verso:
 
 _MODELOS: dict[tuple[str, str], object] = {}
 _SIN_GPU = False  # se activa si la tarjeta gráfica falla (p. ej. falta CUDA / cublas)
+_CANDADO = threading.Lock()
+
+# Búsqueda del texto: 1 = la más rápida. Los modelos grandes ya son precisos con poca búsqueda.
+_BEAM = {"tiny": 1, "base": 1, "small": 2, "medium": 3}
+
+
+def _preparar_gpu_windows():
+    """Si se instalaron las librerías NVIDIA con pip (Activar_GPU_NVIDIA.bat), las hace visibles."""
+    if sys.platform != "win32":
+        return
+    for base in sys.path:
+        for carpeta in glob.glob(os.path.join(base, "nvidia", "*", "bin")):
+            try:
+                os.add_dll_directory(carpeta)
+            except OSError:
+                pass
+            os.environ["PATH"] = carpeta + os.pathsep + os.environ.get("PATH", "")
 
 
 def _modelo(nombre: str, dispositivo: str):
     clave = (nombre, dispositivo)
-    if clave not in _MODELOS:
-        from faster_whisper import WhisperModel
+    with _CANDADO:  # la precarga y una canción pueden pedir el mismo modelo a la vez
+        if clave not in _MODELOS:
+            _preparar_gpu_windows()
+            from faster_whisper import WhisperModel
 
-        tipo = "int8" if dispositivo == "cpu" else "default"
-        _MODELOS[clave] = WhisperModel(nombre, device=dispositivo, compute_type=tipo)
-    return _MODELOS[clave]
+            tipo = "int8" if dispositivo == "cpu" else "default"
+            _MODELOS[clave] = WhisperModel(nombre, device=dispositivo, compute_type=tipo,
+                                           cpu_threads=os.cpu_count() or 4)
+        return _MODELOS[clave]
+
+
+def precargar(*nombres: str):
+    """Carga (y descarga la primera vez) los modelos en segundo plano, antes de usarlos."""
+    for n in nombres:
+        try:
+            _modelo(n, "cpu" if _SIN_GPU else "auto")
+        except Exception as e:  # noqa: BLE001 - se reintentará al usarlo
+            print(f"No se pudo precargar el modelo {n}: {e}")
 
 
 def _es_error_gpu(e: Exception) -> bool:
@@ -65,6 +98,7 @@ def _transcribir(muestras, modelo, idioma, progreso, dispositivo):
     segmentos, info = m.transcribe(
         muestras,
         language=idioma or None,
+        beam_size=_BEAM.get(modelo, 5),
         word_timestamps=True,
         # El filtro de voz (VAD) confunde el canto con la música y borra versos: se usa
         # el filtro por segmento de más abajo.

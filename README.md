@@ -1,4 +1,4 @@
-# 🎸 Guitarra Miusic
+# 🎸 Guitarra Music
 
 Pegas el link de una canción de YouTube y el programa **la escucha**, saca la **letra** y los
 **acordes de guitarra** (cifrado americano: C, Dm, G…) y te entrega un **PDF** con los acordes
@@ -46,6 +46,20 @@ para la precisión "Normal"). Las siguientes veces abre directamente.
 
 Se abrirá el navegador con la aplicación. **No cierres la ventana negra** mientras la uses.
 
+## Velocidad ⚡
+
+- **Letra de internet = atajo:** cuando encuentra la letra en LRCLIB, el programa solo escucha
+  un trozo de la canción con el modelo rápido para calzarla, en vez de la canción entera.
+- **Acordes y letra se analizan al mismo tiempo.**
+- **Memoria:** cada canción analizada se guarda (en la carpeta `.guitarra_music` de tu usuario).
+  Si la vuelves a pedir, sale al instante.
+- **Cambios instantáneos:** en el resultado puedes subir o bajar el tono, activar la cejilla o
+  cambiar a cifrado latino, y el PDF se rehace en un segundo sin volver a escuchar la canción.
+- **Tarjeta gráfica NVIDIA (opcional):** si tu PC tiene una, ejecuta una vez
+  `Activar_GPU_NVIDIA.bat` (descarga ~1,5 GB). La letra sale varias veces más rápido. Si algo
+  falla, el programa vuelve solo al procesador.
+- Para canciones sin letra en internet, la opción **Precisión de la letra → Rápida** acelera mucho.
+
 ## Usarlo desde el celular 📱
 
 1. Abre el programa en tu PC como se explica arriba.
@@ -79,11 +93,11 @@ Hay un `Dockerfile` listo para subirlo a un servicio como Render, Railway, Fly.i
 propio:
 
 ```bash
-docker build -t guitarra-miusic .
+docker build -t guitarra-music .
 ```
 
 ```bash
-docker run -p 8765:8765 -v guitarra_datos:/datos guitarra-miusic
+docker run -p 8765:8765 -v guitarra_datos:/datos guitarra-music
 ```
 
 Ojo: YouTube suele bloquear las descargas desde servidores en la nube. Si pasa, sube el archivo

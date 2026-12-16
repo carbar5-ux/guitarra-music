@@ -17,7 +17,7 @@ from difflib import SequenceMatcher
 from .letra import Palabra, Verso
 
 API = "https://lrclib.net/api"
-AGENTE = "GuitarraMiusic/1.2"
+AGENTE = "GuitarraMusic/1.2"
 
 _BASURA = re.compile(
     r"[\(\[][^\)\]]*(video|oficial|official|lyric|letra|audio|hd|4k|remaster|live|en vivo|"
