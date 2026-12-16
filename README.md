@@ -25,7 +25,22 @@ a través del navegador.
 También puedes **transponer** la canción, elegir el idioma, usar cifrado latino (Do, Re, Mi)
 o pedir solo los acordes.
 
-## Instalación (fácil, un doble clic)
+## Instalación en Windows (la más fácil) 🖱️
+
+1. Descarga **`Instalar_Guitarra_Music.exe`** desde la sección
+   **[Releases](../../releases/tag/instalador)** del proyecto.
+2. Ábrelo con doble clic. Si aparece *"Windows protegió su PC"*, toca **Más información →
+   Ejecutar de todas formas** (pasa con todos los programas nuevos que no son de una gran
+   empresa).
+3. Toca **Siguiente** hasta terminar. Se crea el ícono **Guitarra Music** 🎸 en el escritorio.
+
+No necesitas instalar Python ni nada más: todo va incluido. Para desinstalar: *Configuración →
+Aplicaciones → Guitarra Music → Desinstalar*.
+
+El instalador se fabrica solo en GitHub cada vez que el programa se actualiza; para tener la
+última versión, descárgalo de nuevo e instálalo encima.
+
+## Instalación en Mac o Linux (o Windows sin instalador)
 
 1. Descarga este proyecto: botón verde **Code → Download ZIP** y descomprímelo.
 2. Abre el programa:
@@ -36,15 +51,14 @@ o pedir solo los acordes.
 | **Mac** | Doble clic en `Abrir_Guitarra_Mac.command` (si Mac lo bloquea: clic derecho → Abrir) |
 | **Linux** | Ejecuta `./abrir_guitarra.sh` |
 
-La **primera vez** instala todo solo (unos minutos; necesita internet). En Windows, si no tienes
-Python, intenta instalarlo automáticamente; si no puede, abre la página para descargar
-**Python 3.12** (marca la casilla *"Add Python to PATH"*). En Mac, instala Python 3.12 desde
-[python.org](https://www.python.org/downloads/).
+La **primera vez** instala todo solo (unos minutos; necesita internet y Python 3.10 a 3.13;
+en Mac instálalo desde [python.org](https://www.python.org/downloads/)).
 
-La primera canción tarda más porque se descarga el modelo de reconocimiento de voz (~500 MB
-para la precisión "Normal"). Las siguientes veces abre directamente.
+## Al usarlo
 
-Se abrirá el navegador con la aplicación. **No cierres la ventana negra** mientras la uses.
+La primera canción tarda más porque se descarga el reconocedor de voz. Se abre el navegador
+con la aplicación; **no cierres la ventana negra** mientras la uses (ahí también aparece la
+dirección para el celular).
 
 ## Velocidad ⚡
 
@@ -56,7 +70,7 @@ Se abrirá el navegador con la aplicación. **No cierres la ventana negra** mien
 - **Cambios instantáneos:** en el resultado puedes subir o bajar el tono, activar la cejilla o
   cambiar a cifrado latino, y el PDF se rehace en un segundo sin volver a escuchar la canción.
 - **Tarjeta gráfica NVIDIA (opcional):** si tu PC tiene una, ejecuta una vez
-  `Activar_GPU_NVIDIA.bat` (descarga ~1,5 GB). La letra sale varias veces más rápido. Si algo
+  *Activar tarjeta NVIDIA* (menú Inicio, si usaste el instalador) o `Activar_GPU_NVIDIA.bat` (descarga ~1,5 GB). La letra sale varias veces más rápido. Si algo
   falla, el programa vuelve solo al procesador.
 - Para canciones sin letra en internet, la opción **Precisión de la letra → Rápida** acelera mucho.
 
