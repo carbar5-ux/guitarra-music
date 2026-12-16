@@ -12,11 +12,15 @@ a través del navegador.
 1. Descarga solo el audio del video de YouTube (o usa un archivo mp3/m4a/wav que subas).
 2. Escucha la armonía y detecta los acordes mayores, menores y de **séptima** (7, maj7, m7)
    y la tonalidad.
-3. Transcribe la letra con reconocimiento de voz (Whisper), palabra por palabra y con tiempos.
-4. Pone cada acorde sobre la palabra en que suena.
-5. Si la canción tiene muchos acordes con cejilla, sugiere dónde poner el **capo** para usar
+3. Escucha la letra con reconocimiento de voz (Whisper), palabra por palabra y con tiempos.
+4. Busca la **letra exacta y sincronizada** en [LRCLIB](https://lrclib.net) (base de datos libre
+   de letras) y la calza con el audio, aunque el video tenga segundos extra al inicio. Si no la
+   encuentra, usa la letra que escuchó.
+5. Pone cada acorde sobre la sílaba en que cambia, prefiriendo los acordes propios de la
+   tonalidad, y resume las partes instrumentales repetidas (`| Am G Dm Am | x4`).
+6. Si la canción tiene muchos acordes con cejilla, sugiere dónde poner el **capo** para usar
    formas fáciles (G, C, D, Em, Am…).
-6. Genera el PDF: letra, acordes, tono, tempo y diagramas de los acordes.
+7. Genera el PDF: letra, acordes, tono, tempo y diagramas de los acordes.
 
 También puedes **transponer** la canción, elegir el idioma, usar cifrado latino (Do, Re, Mi)
 o pedir solo los acordes.
@@ -67,7 +71,7 @@ python -m guitarra "https://youtu.be/XXXXXXXX" -o mis_canciones
 ```
 
 Opciones: `-i es` (idioma), `-m base|small|medium` (precisión de la letra), `-t -2`
-(transponer), `--sin-cejilla`, `--latino`, `--sin-letra`, `--sin-septimas`.
+(transponer), `--sin-cejilla`, `--latino`, `--sin-letra`, `--sin-septimas`, `--sin-internet`.
 
 ## Usarlo en la nube (para entrar desde cualquier lugar)
 
@@ -98,6 +102,8 @@ de audio en vez del link (eso siempre funciona).
 - Si YouTube deja de descargar, actualiza el descargador:
   `.venv\Scripts\python -m pip install -U yt-dlp` (Windows) o
   `.venv/bin/python -m pip install -U yt-dlp` (Mac/Linux).
+- Para buscar la letra, el programa envía a lrclib.net **solo el nombre de la canción y su
+  duración**. Si no quieres eso, desmarca *"Buscar la letra exacta en internet"*.
 - Úsalo para tu práctica personal y respeta los derechos de autor de las canciones.
 
 ## Cómo está hecho
@@ -107,6 +113,7 @@ de audio en vez del link (eso siempre funciona).
 | `guitarra/descarga.py` | Descarga el audio (yt-dlp) y lo decodifica (PyAV, no requiere ffmpeg) |
 | `guitarra/acordes.py` | Cromagrama + plantillas de acordes + Viterbi, séptimas, tonalidad y capo sugerido |
 | `guitarra/letra.py` | Transcripción con faster-whisper y tiempos por palabra |
+| `guitarra/letras_web.py` | Letra sincronizada de LRCLIB y cálculo del desfase con el audio |
 | `guitarra/cancionero.py` | Alinea acordes con las palabras, transpone |
 | `guitarra/pdf.py` | Genera el PDF con reportlab, incluidos los diagramas de acordes |
 | `guitarra/web.py` | Aplicación web (Flask + waitress) para PC y celular |

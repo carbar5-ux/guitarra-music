@@ -94,6 +94,7 @@ def api_procesar():
         latino=request.form.get("latino") == "1",
         sin_letra=request.form.get("sin_letra") == "1",
         septimas=request.form.get("septimas") == "1",
+        letra_internet=request.form.get("letra_internet") == "1",
     )
     _trabajos[tid] = {"estado": "trabajando", "paso": "Iniciando…", "progreso": 0.0}
     threading.Thread(target=_ejecutar, args=(tid, origen, opciones, titulo), daemon=True).start()

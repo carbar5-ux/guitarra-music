@@ -66,19 +66,39 @@ def _transcribir(muestras, modelo, idioma, progreso, dispositivo):
         muestras,
         language=idioma or None,
         word_timestamps=True,
-        vad_filter=True,  # ignora partes instrumentales
+        # El filtro de voz (VAD) confunde el canto con la música y borra versos: se usa
+        # el filtro por segmento de más abajo.
+        vad_filter=False,
         condition_on_previous_text=False,  # evita repeticiones "alucinadas"
+        no_speech_threshold=0.6,
     )
     versos: list[Verso] = []
     total = max(info.duration, 1e-6)
     for seg in segmentos:  # la transcripción ocurre aquí (y aquí falla si la GPU no sirve)
+        if progreso:
+            progreso(min(seg.end / total, 1.0))
+        if _es_alucinacion(seg):
+            continue
         palabras = [Palabra(w.word, w.start, w.end) for w in (seg.words or []) if w.word.strip()]
         if not palabras:
             continue
         versos.extend(_partir_verso(Verso(palabras[0].inicio, palabras[-1].fin, palabras)))
-        if progreso:
-            progreso(min(seg.end / total, 1.0))
     return versos, info.language
+
+
+# Frases que Whisper suele "inventar" en partes instrumentales.
+_FRASES_FALSAS = ("amara.org", "subtítulos", "subtitulos", "gracias por ver", "suscríbete",
+                  "suscribete", "thanks for watching", "subscribe", "música", "musica",
+                  "[music]", "(music)", "♪")
+
+
+def _es_alucinacion(seg) -> bool:
+    texto = seg.text.strip().lower()
+    if not texto or any(f in texto for f in _FRASES_FALSAS) and len(texto) < 60:
+        return True
+    if getattr(seg, "compression_ratio", 0) > 2.4:  # texto repetido en bucle
+        return True
+    return getattr(seg, "no_speech_prob", 0) > 0.6 and getattr(seg, "avg_logprob", 0) < -0.9
 
 
 def _partir_verso(v: Verso, max_chars: int = 48) -> list[Verso]:

@@ -74,6 +74,8 @@ def generar_pdf(cancion: Cancion, ruta: str) -> str:
     c.setFont("Helvetica", 10)
     c.setFillColor(COLOR_SUAVE)
     info = f"Tono: {cancion.tonalidad}    Tempo: {round(cancion.tempo)} BPM"
+    if cancion.fuente_letra:
+        info += f"    Letra: {cancion.fuente_letra}"
     c.drawString(MARGEN, y, _ascii(info))
     y -= 14
     if cancion.cejilla:

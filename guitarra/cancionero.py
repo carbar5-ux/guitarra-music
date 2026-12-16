@@ -26,9 +26,12 @@ class Cancion:
     acordes_usados: list[tuple[int, str]] = field(default_factory=list)
     nombres: dict[tuple[int, str], str] = field(default_factory=dict)
     bemoles: bool = False
+    fuente_letra: str = ""
 
     def como_texto(self) -> str:
         out = [self.titulo, f"Tono: {self.tonalidad}   Tempo: {round(self.tempo)} BPM"]
+        if self.fuente_letra:
+            out.append(f"Letra: {self.fuente_letra}")
         if self.cejilla:
             out.append(f"Cejilla (capo) en traste {self.cejilla}")
         out.append("")
@@ -57,7 +60,30 @@ def _linea_de_acordes(posiciones: list[tuple[int, str]]) -> str:
 
 
 def _instrumental(acordes: list[Acorde], nombre) -> str:
-    return "  ".join(nombre(a) for a in acordes if a.raiz is not None)
+    return comprimir([nombre(a) for a in acordes if a.raiz is not None])
+
+
+def comprimir(nombres: list[str]) -> str:
+    """Resume patrones repetidos: Am G Am G Am G -> | Am G | x3"""
+    partes, i = [], 0
+    while i < len(nombres):
+        mejor_p, mejor_n = 1, 1
+        for p in range(1, 9):
+            patron = nombres[i:i + p]
+            if len(patron) < p:
+                break
+            n = 1
+            while nombres[i + n * p:i + (n + 1) * p] == patron:
+                n += 1
+            if n >= 2 and p * n > mejor_p * mejor_n:
+                mejor_p, mejor_n = p, n
+        if mejor_n >= 2:
+            partes.append("| " + "  ".join(nombres[i:i + mejor_p]) + f" | x{mejor_n}")
+            i += mejor_p * mejor_n
+        else:
+            partes.append(nombres[i])
+            i += 1
+    return "  ".join(partes)
 
 
 def armar_cancion(titulo: str, versos: list[Verso], acordes: list[Acorde], tempo: float,
@@ -133,8 +159,12 @@ def armar_cancion(titulo: str, versos: list[Verso], acordes: list[Acorde], tempo
             if a.raiz is None or _clave(a) == ultimo:
                 continue
             t = max(a.inicio, verso.inicio)
-            # palabra que empieza más cerca del cambio de acorde
-            k = min(range(len(verso.palabras)), key=lambda i: abs(verso.palabras[i].inicio - t))
+            # palabra que se está cantando cuando cambia el acorde (con un poco de margen,
+            # porque la voz suele entrar justo después del cambio)
+            k = 0
+            for i, p in enumerate(verso.palabras):
+                if p.inicio <= t + 0.12:
+                    k = i
             col = cols[k]
             if posiciones and posiciones[-1][0] == col:
                 posiciones[-1] = (col, nombre(a))  # dos acordes en la misma palabra: el último

@@ -17,6 +17,8 @@ class Audio:
     ruta: str
     muestras: np.ndarray  # mono, float32, SR Hz
     sr: int = SR
+    artista: str | None = None  # si YouTube lo informa (videos de música)
+    cancion: str | None = None
 
     @property
     def duracion(self) -> float:
@@ -47,8 +49,8 @@ _INTENTOS = [
 ]
 
 
-def descargar_youtube(url: str, carpeta: str) -> tuple[str, str]:
-    """Descarga solo el audio (formato original, sin conversión). Devuelve (ruta, título)."""
+def descargar_youtube(url: str, carpeta: str) -> tuple[str, dict]:
+    """Descarga solo el audio (formato original, sin conversión). Devuelve (ruta, info)."""
     import yt_dlp
 
     os.makedirs(carpeta, exist_ok=True)
@@ -71,7 +73,7 @@ def descargar_youtube(url: str, carpeta: str) -> tuple[str, str]:
                 info = ydl.extract_info(url, download=True)
                 ruta = ydl.prepare_filename(info)
             if os.path.exists(ruta):
-                return ruta, info.get("title") or "Canción"
+                return ruta, info
         except yt_dlp.utils.DownloadError as e:
             primer_error = primer_error or e
             texto = str(e)
@@ -105,10 +107,14 @@ def decodificar(ruta: str) -> np.ndarray:
 
 def obtener_audio(origen: str, carpeta: str, titulo: str | None = None) -> Audio:
     """`origen` puede ser un link de YouTube o la ruta de un archivo local."""
+    artista = cancion = None
     if es_link_youtube(origen):
-        ruta, titulo_yt = descargar_youtube(origen, carpeta)
-        titulo = titulo or titulo_yt
+        ruta, info = descargar_youtube(origen, carpeta)
+        titulo = titulo or info.get("title") or "Canción"
+        artista = info.get("artist") or info.get("creator")
+        cancion = info.get("track")
     else:
         ruta = origen
         titulo = titulo or os.path.splitext(os.path.basename(origen))[0]
-    return Audio(titulo=titulo, ruta=ruta, muestras=decodificar(ruta))
+    return Audio(titulo=titulo, ruta=ruta, muestras=decodificar(ruta), artista=artista,
+                 cancion=cancion)

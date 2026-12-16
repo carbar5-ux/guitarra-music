@@ -23,6 +23,8 @@ def main(argv=None):
     p.add_argument("--sin-cejilla", action="store_true", help="No sugerir cejilla")
     p.add_argument("--latino", action="store_true", help="Usar Do Re Mi en vez de C D E")
     p.add_argument("--sin-letra", action="store_true", help="Solo acordes (más rápido)")
+    p.add_argument("--sin-internet", action="store_true",
+                   help="No buscar la letra en internet (solo la que se escucha en el audio)")
     p.add_argument("--sin-septimas", action="store_true",
                    help="Solo acordes mayores y menores (sin 7, maj7, m7)")
     p.add_argument("--puerto", type=int, default=int(os.environ.get("PORT", 8765)))
@@ -38,7 +40,7 @@ def main(argv=None):
     from .proceso import Opciones, procesar
 
     op = Opciones(a.modelo, a.idioma, a.transponer, not a.sin_cejilla, a.latino, a.sin_letra,
-                  not a.sin_septimas)
+                  not a.sin_septimas, not a.sin_internet)
     os.makedirs(a.salida, exist_ok=True)
     cancion, pdf = procesar(a.origen, a.salida, op,
                             progreso=lambda paso, f: print(f"[{f*100:5.1f}%] {paso}", flush=True))

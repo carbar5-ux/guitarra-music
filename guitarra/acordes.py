@@ -66,7 +66,6 @@ def nombre_tonalidad(t: Tonalidad, latino: bool = False) -> str:
 # ---------------------------------------------------------------- detección
 
 _PESOS = {0: 1.0, 3: 0.85, 4: 0.85, 7: 0.75, 10: 0.7, 11: 0.7}
-PENALIDAD_SEPTIMA = 0.01  # una séptima solo gana si su nota suena de verdad
 PESO_BAJO = 0.22           # cuánto ayuda que la nota grave sea la raíz
 
 
@@ -127,14 +126,56 @@ def detectar_acordes(y: np.ndarray, sr: int, progreso=None,
     rms = librosa.feature.rms(y=y, hop_length=hop)[0]
     energia = librosa.util.sync(rms[None, :n_frames], grilla, aggregate=np.mean)[0]
 
-    plantillas, etiquetas = _plantillas(septimas)
+    plantillas, etiquetas = _plantillas(False)
+    tiempos = librosa.frames_to_time(grilla, sr=sr, hop_length=hop)
+    pulso = 60.0 / tempo if 40 < tempo < 220 else 0.5
+    minimo = max(0.35, 0.9 * pulso)  # un acorde dura al menos ~un pulso
+
+    # 1ª pasada: sin preferencias, solo para conocer la tonalidad.
+    previos = _viterbi(sync, sync_bajo, energia, plantillas, etiquetas, tiempos, None)
+    tono = estimar_tonalidad(_limpiar(previos, minimo))
+    if progreso:
+        progreso(0.85)
+    # 2ª pasada: se favorecen los acordes propios de la tonalidad.
+    acordes = _limpiar(_viterbi(sync, sync_bajo, energia, plantillas, etiquetas, tiempos, tono),
+                       minimo)
+    if septimas:
+        _reforzar_septimas(acordes, sync, tiempos[:-1], tono)
+        acordes = _limpiar(acordes, minimo)
+    if progreso:
+        progreso(0.95)
+    return acordes, tempo
+
+
+BONO_TONALIDAD = 0.03  # preferencia por los acordes de la tonalidad
+
+
+def acordes_del_tono(t: Tonalidad) -> set[tuple[int, str]]:
+    r = t.raiz
+    if t.menor:  # i III iv v V VI VII
+        grados = [(0, "m"), (3, ""), (5, "m"), (7, "m"), (7, ""), (8, ""), (10, "")]
+    else:  # I ii iii IV V vi
+        grados = [(0, ""), (2, "m"), (4, "m"), (5, ""), (7, ""), (9, "m")]
+    return {((r + i) % 12, q) for i, q in grados}
+
+
+def escala(t: Tonalidad) -> set[int]:
+    pasos = (0, 2, 3, 5, 7, 8, 10, 11) if t.menor else (0, 2, 4, 5, 7, 9, 11)
+    return {(t.raiz + i) % 12 for i in pasos}
+
+
+def _viterbi(sync, sync_bajo, energia, plantillas, etiquetas, tiempos,
+             tono: Tonalidad | None) -> list[Acorde]:
+    import librosa
+
     norm = sync / (np.linalg.norm(sync, axis=0, keepdims=True) + 1e-9)
     sim = plantillas @ norm  # (n_acordes, n_tramos)
     bajo_rel = sync_bajo / (sync_bajo.max(axis=0, keepdims=True) + 1e-9)
+    propios = acordes_del_tono(tono) if tono else set()
     for k, (raiz, calidad) in enumerate(etiquetas):
         sim[k] += PESO_BAJO * (bajo_rel[raiz] - 1)  # castiga si la raíz no está en el bajo
-        if calidad not in TRIADAS:
-            sim[k] -= PENALIDAD_SEPTIMA
+        if (raiz, calidad) in propios:
+            sim[k] += BONO_TONALIDAD
 
     # Estado extra "sin acorde" para partes en silencio.
     umbral = 0.08 * (np.max(energia) + 1e-9)
@@ -142,13 +183,9 @@ def detectar_acordes(y: np.ndarray, sr: int, progreso=None,
     puntajes = np.vstack([sim, sin_acorde])
     prob = np.exp(14 * puntajes)
     prob /= prob.sum(axis=0, keepdims=True)
-
-    trans = librosa.sequence.transition_loop(prob.shape[0], 0.8)
+    trans = librosa.sequence.transition_loop(prob.shape[0], 0.85)
     camino = librosa.sequence.viterbi(prob, trans)
-    if progreso:
-        progreso(0.9)
 
-    tiempos = librosa.frames_to_time(grilla, sr=sr, hop_length=hop)
     etiquetas = etiquetas + [(None, "")]
     acordes: list[Acorde] = []
     for i, estado in enumerate(camino):
@@ -158,20 +195,20 @@ def detectar_acordes(y: np.ndarray, sr: int, progreso=None,
             acordes[-1].fin = fin
         else:
             acordes.append(Acorde(ini, fin, raiz, cal))
-    acordes = _limpiar(acordes)
-    if septimas:
-        _reforzar_septimas(acordes, sync, tiempos[:-1])
-    return acordes, tempo
+    return acordes
 
 
 def _reforzar_septimas(acordes: list[Acorde], sync: np.ndarray, inicios: np.ndarray,
-                       rel_triada: float = 0.6, rel_fondo: float = 3.0):
+                       tono: Tonalidad | None = None, rel_triada: float = 0.65,
+                       rel_fondo: float = 3.0):
     """Segundo paso: una tríada pasa a séptima si esa nota suena casi como las del acorde.
 
     `rel_triada`: la séptima debe tener al menos ese % de la nota más débil de la tríada.
     `rel_fondo`: y ser varias veces más fuerte que las notas ajenas al acorde (evita que
     los armónicos o una nota de paso de la melodía la inventen).
+    `tono`: si se conoce, solo se aceptan séptimas cuya nota pertenece a la escala.
     """
+    notas_tono = escala(tono) if tono else set(range(12))
     for a in acordes:
         if a.raiz is None or a.calidad not in TRIADAS:
             continue
@@ -188,6 +225,8 @@ def _reforzar_septimas(acordes: list[Acorde], sync: np.ndarray, inicios: np.ndar
         mejor, valor = None, 0.0
         for nombre, i in candidatos.items():
             v = nota(i)
+            if (a.raiz + i) % 12 not in notas_tono:
+                continue
             if v >= rel_triada * debil and v >= rel_fondo * fondo and v >= 0.15 and v > valor:
                 mejor, valor = nombre, v
         if mejor and a.calidad == "" and abs(nota(10) - nota(11)) < 0.1:
@@ -197,11 +236,16 @@ def _reforzar_septimas(acordes: list[Acorde], sync: np.ndarray, inicios: np.ndar
 
 
 def _limpiar(acordes: list[Acorde], minimo: float = 0.35) -> list[Acorde]:
-    """Une acordes muy cortos (ruido) con el anterior."""
+    """Une acordes muy cortos (ruido) con el vecino."""
     res: list[Acorde] = []
     for a in acordes:
+        a = Acorde(a.inicio, a.fin, a.raiz, a.calidad)
         if res and (a.fin - a.inicio) < minimo:
             res[-1].fin = a.fin
+            continue
+        if res and (res[-1].fin - res[-1].inicio) < minimo and len(res) == 1:
+            a.inicio = res[-1].inicio  # el primero muy corto se une al siguiente
+            res[-1] = a
             continue
         if res and res[-1].raiz == a.raiz and res[-1].calidad == a.calidad:
             res[-1].fin = a.fin
