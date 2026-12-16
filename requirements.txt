@@ -1,4 +1,5 @@
-yt-dlp>=2025.1.1
+yt-dlp[default]>=2025.11.12
+deno>=2.0
 faster-whisper>=1.1.0
 librosa>=0.10.2
 reportlab>=4.0

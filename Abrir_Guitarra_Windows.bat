@@ -25,16 +25,26 @@ if not defined PY (
   set "PY=py -3.12"
 )
 
-rem ---- Primera vez: crear entorno e instalar ----
-if not exist ".venv\instalado.txt" (
+rem ---- Instalar (primera vez) o completar lo que falte tras una actualizacion ----
+set "VERSION=v2"
+set "MARCA="
+if exist ".venv\instalado.txt" set /p MARCA=<".venv\instalado.txt"
+if not exist ".venv\Scripts\python.exe" (
   echo.
   echo  Primera vez: instalando Guitarra Miusic. Esto tarda unos minutos...
   echo.
   %PY% -m venv .venv || goto :error
+  set "MARCA="
+)
+if not "%MARCA%"=="%VERSION%" (
   ".venv\Scripts\python.exe" -m pip install --upgrade pip
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt || goto :error
-  echo ok> ".venv\instalado.txt"
+  echo %VERSION%> ".venv\instalado.txt"
 )
+
+rem ---- YouTube cambia seguido: actualizar el descargador en cada inicio ----
+echo Buscando actualizaciones del descargador de YouTube...
+".venv\Scripts\python.exe" -m pip install -q --upgrade "yt-dlp[default]" deno
 
 ".venv\Scripts\python.exe" -m guitarra %*
 pause

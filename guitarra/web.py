@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import socket
 import tempfile
 import threading
@@ -43,13 +44,17 @@ def _ejecutar(tid: str, origen: str, opciones: Opciones, titulo: str | None):
 
 
 def _error_amigable(e: Exception) -> str:
-    msg = str(e)
-    if "Sign in to confirm" in msg or "bot" in msg.lower():
-        return ("YouTube bloqueó la descarga desde este equipo. Prueba más tarde, actualiza "
-                "con 'pip install -U yt-dlp' o sube el archivo de audio directamente.")
-    if "Unsupported URL" in msg or "is not a valid URL" in msg:
+    msg = re.sub(r"\x1b\[[0-9;]*m", "", str(e)).replace("ERROR: ", "").strip()
+    bajo = msg.lower()
+    if "403" in msg or "sign in to confirm" in bajo or "bot" in bajo:
+        return ("YouTube bloqueó la descarga. Cierra el programa y vuelve a abrirlo (se "
+                "actualiza solo). Si sigue igual, descarga el audio con otra app y súbelo con "
+                "'Seleccionar archivo'.")
+    if "unsupported url" in bajo or "is not a valid url" in bajo:
         return "El link no es válido. Copia el link completo del video de YouTube."
-    if "huggingface" in msg.lower() or "connection" in msg.lower():
+    if "video unavailable" in bajo or "private video" in bajo:
+        return "Ese video no está disponible (es privado, fue borrado o tiene restricción)."
+    if "huggingface" in bajo or "connection" in bajo or "getaddrinfo" in bajo:
         return "No se pudo conectar a internet para descargar el audio o el modelo de voz."
     return msg or e.__class__.__name__
 

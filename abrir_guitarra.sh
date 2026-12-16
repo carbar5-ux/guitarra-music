@@ -16,13 +16,20 @@ if [ -z "$PY" ]; then
   exit 1
 fi
 
-if [ ! -f .venv/instalado.txt ]; then
+VERSION=v2
+if [ ! -x .venv/bin/python ]; then
   echo "Primera vez: instalando Guitarra Miusic. Esto tarda unos minutos..."
   rm -rf .venv
   "$PY" -m venv .venv
+fi
+if [ "$(cat .venv/instalado.txt 2>/dev/null)" != "$VERSION" ]; then
   .venv/bin/python -m pip install --upgrade pip
   .venv/bin/python -m pip install -r requirements.txt
-  echo ok > .venv/instalado.txt
+  echo "$VERSION" > .venv/instalado.txt
 fi
+
+# YouTube cambia seguido: actualizar el descargador en cada inicio (si hay internet).
+echo "Buscando actualizaciones del descargador de YouTube..."
+.venv/bin/python -m pip install -q --upgrade "yt-dlp[default]" deno || true
 
 exec .venv/bin/python -m guitarra "$@"

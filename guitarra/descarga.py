@@ -27,22 +27,57 @@ def es_link_youtube(texto: str) -> bool:
     return bool(re.search(r"(youtube\.com|youtu\.be|music\.youtube\.com)", texto or ""))
 
 
+def _js_runtimes() -> dict:
+    """YouTube exige resolver desafíos en JavaScript: se usa el Deno instalado con pip."""
+    try:
+        import deno
+
+        return {"deno": {"path": deno.find_deno_bin()}}
+    except Exception:  # noqa: BLE001 - sin Deno de pip, yt-dlp busca uno en el sistema
+        return {"deno": {}}
+
+
+# Si YouTube bloquea una forma de descarga (HTTP 403), se prueban otras.
+_INTENTOS = [
+    {},
+    {"extractor_args": {"youtube": {"player_client": ["tv"]}}},
+    {"extractor_args": {"youtube": {"player_client": ["web_safari"]}}},
+    {"extractor_args": {"youtube": {"player_client": ["android_vr"]}}},
+    {"format": "18/best", "extractor_args": {"youtube": {"player_client": ["web_embedded"]}}},
+]
+
+
 def descargar_youtube(url: str, carpeta: str) -> tuple[str, str]:
     """Descarga solo el audio (formato original, sin conversión). Devuelve (ruta, título)."""
     import yt_dlp
 
     os.makedirs(carpeta, exist_ok=True)
-    opciones = {
+    base = {
         "format": "bestaudio[ext=m4a]/bestaudio/best",
         "outtmpl": os.path.join(carpeta, "%(id)s.%(ext)s"),
         "noplaylist": True,
         "quiet": True,
         "no_warnings": True,
+        "no_color": True,
+        "js_runtimes": _js_runtimes(),
+        "remote_components": ["ejs:github"],
+        "retries": 3,
+        "fragment_retries": 3,
     }
-    with yt_dlp.YoutubeDL(opciones) as ydl:
-        info = ydl.extract_info(url, download=True)
-        ruta = ydl.prepare_filename(info)
-    return ruta, info.get("title") or "Canción"
+    primer_error = None
+    for extra in _INTENTOS:
+        try:
+            with yt_dlp.YoutubeDL({**base, **extra}) as ydl:
+                info = ydl.extract_info(url, download=True)
+                ruta = ydl.prepare_filename(info)
+            if os.path.exists(ruta):
+                return ruta, info.get("title") or "Canción"
+        except yt_dlp.utils.DownloadError as e:
+            primer_error = primer_error or e
+            texto = str(e)
+            if "Unsupported URL" in texto or "Video unavailable" in texto or "Private video" in texto:
+                break  # no tiene sentido reintentar
+    raise primer_error or RuntimeError("No se pudo descargar el audio de YouTube.")
 
 
 def decodificar(ruta: str) -> np.ndarray:
