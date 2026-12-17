@@ -5,20 +5,20 @@
       <stop offset="0.55" stop-color="#1a0607"/>
       <stop offset="1" stop-color="#070708"/>
     </radialGradient>
-    <linearGradient id="cuerpo" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ff4d3d"/>
-      <stop offset="0.45" stop-color="#c4170f"/>
-      <stop offset="1" stop-color="#5c0000"/>
+    <radialGradient id="tapa" cx="45%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#fbd79a"/>
+      <stop offset="0.6" stop-color="#e0a95a"/>
+      <stop offset="1" stop-color="#a8652a"/>
+    </radialGradient>
+    <linearGradient id="diapason" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1e120b"/>
+      <stop offset="0.5" stop-color="#3b2416"/>
+      <stop offset="1" stop-color="#1e120b"/>
     </linearGradient>
-    <linearGradient id="cromo" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#8d9196"/>
-      <stop offset="0.5" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#8d9196"/>
-    </linearGradient>
-    <linearGradient id="madera" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#1c120c"/>
-      <stop offset="0.5" stop-color="#3d2a1d"/>
-      <stop offset="1" stop-color="#1c120c"/>
+    <linearGradient id="clavijero" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5a2e14"/>
+      <stop offset="0.5" stop-color="#8a4a22"/>
+      <stop offset="1" stop-color="#5a2e14"/>
     </linearGradient>
     <filter id="sombra" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.7"/>
@@ -26,62 +26,52 @@
   </defs>
 
   <rect width="512" height="512" rx="112" fill="url(#fondo)"/>
-  <!-- destello detrás de la guitarra -->
-  <g opacity="0.35" stroke="#ff3b2f" stroke-width="5" stroke-linecap="round">
-    <path d="M70 140 L150 175"/><path d="M60 230 L135 240"/><path d="M380 420 L445 450"/>
-    <path d="M395 350 L462 358"/>
-  </g>
 
-  <g transform="rotate(38 256 256) translate(0 8)" filter="url(#sombra)">
-    <!-- cuerpo con puntas -->
-    <path d="M256 292 L302 270 L378 206 L344 314 L404 426 L302 394 L256 486 L210 394 L108 426
-             L168 314 L134 206 L210 270 Z"
-          fill="url(#cuerpo)" stroke="url(#cromo)" stroke-width="7" stroke-linejoin="miter"/>
-    <!-- bisel interior -->
-    <path d="M256 306 L298 286 L350 244 L328 318 L370 400 L296 378 L256 452 L216 378 L142 400
-             L184 318 L162 244 L214 286 Z" fill="none" stroke="#ff8a7a" stroke-width="2.5"
-          opacity="0.55"/>
-
-    <!-- mástil -->
-    <rect x="243" y="72" width="26" height="262" rx="3" fill="url(#madera)"/>
-    <g stroke="url(#cromo)" stroke-width="2.4">
-      <path d="M243 104 H269"/><path d="M243 132 H269"/><path d="M243 158 H269"/>
-      <path d="M243 182 H269"/><path d="M243 204 H269"/><path d="M243 224 H269"/>
-      <path d="M243 243 H269"/><path d="M243 260 H269"/><path d="M243 276 H269"/>
-    </g>
-    <g fill="#e8e8e8"><path d="M256 140 l5 5 -5 5 -5 -5z"/><path d="M256 188 l5 5 -5 5 -5 -5z"/>
-      <path d="M256 228 l5 5 -5 5 -5 -5z"/></g>
-
-    <!-- clavijero en punta -->
-    <path d="M243 76 L226 22 L250 -4 L284 18 L269 76 Z" fill="#111" stroke="url(#cromo)"
-          stroke-width="5" stroke-linejoin="miter"/>
-    <g fill="url(#cromo)">
-      <circle cx="222" cy="30" r="7"/><circle cx="226" cy="48" r="7"/><circle cx="231" cy="66" r="7"/>
-      <circle cx="289" cy="30" r="7"/><circle cx="285" cy="48" r="7"/><circle cx="280" cy="66" r="7"/>
-    </g>
-
-    <!-- pastillas dobles -->
-    <g>
-      <rect x="218" y="318" width="76" height="26" rx="5" fill="#0d0d0f" stroke="url(#cromo)" stroke-width="3"/>
-      <rect x="218" y="356" width="76" height="26" rx="5" fill="#0d0d0f" stroke="url(#cromo)" stroke-width="3"/>
-      <g fill="#c9c9c9">
-        <circle cx="232" cy="331" r="3.2"/><circle cx="244" cy="331" r="3.2"/><circle cx="256" cy="331" r="3.2"/>
-        <circle cx="268" cy="331" r="3.2"/><circle cx="280" cy="331" r="3.2"/>
-        <circle cx="232" cy="369" r="3.2"/><circle cx="244" cy="369" r="3.2"/><circle cx="256" cy="369" r="3.2"/>
-        <circle cx="268" cy="369" r="3.2"/><circle cx="280" cy="369" r="3.2"/>
-      </g>
-    </g>
+  <g transform="translate(256 258) rotate(35) scale(0.9) translate(-256 -244)" filter="url(#sombra)">
+    <!-- caja (forma de 8) -->
+    <path d="M256 205 C296 205 326 230 326 268 C326 295 306 302 306 322 C306 340 351 352 351 405
+             C351 455 306 488 256 488 C206 488 161 455 161 405 C161 352 206 340 206 322
+             C206 302 186 295 186 268 C186 230 216 205 256 205 Z"
+          fill="url(#tapa)" stroke="#3a1c0b" stroke-width="7"/>
+    <path d="M256 213 C291 213 318 236 318 268 C318 293 298 302 298 322 C298 344 343 356 343 405
+             C343 450 302 480 256 480 C210 480 169 450 169 405 C169 356 214 344 214 322
+             C214 302 194 293 194 268 C194 236 221 213 256 213 Z"
+          fill="none" stroke="#f6e2b8" stroke-width="2" opacity="0.6"/>
+    <!-- roseta y boca -->
+    <circle cx="256" cy="300" r="38" fill="#7a3d16"/>
+    <circle cx="256" cy="300" r="34" fill="none" stroke="#e9c27a" stroke-width="3" stroke-dasharray="4 3"/>
+    <circle cx="256" cy="300" r="29" fill="#2a7a52"/>
+    <circle cx="256" cy="300" r="26" fill="#120804"/>
     <!-- puente -->
-    <rect x="224" y="398" width="64" height="16" rx="3" fill="url(#cromo)"/>
-    <!-- perillas -->
-    <g fill="#111" stroke="url(#cromo)" stroke-width="3">
-      <circle cx="316" cy="370" r="10"/><circle cx="333" cy="390" r="10"/>
+    <rect x="218" y="410" width="76" height="20" rx="5" fill="#2a170c"/>
+    <rect x="232" y="414" width="48" height="4" rx="2" fill="#f4ead6"/>
+    <!-- diapasón -->
+    <rect x="238" y="60" width="36" height="210" rx="3" fill="url(#diapason)"/>
+    <g stroke="#c9ccd1" stroke-width="2.2">
+      <path d="M238 92 H274"/><path d="M238 121 H274"/><path d="M238 148 H274"/>
+      <path d="M238 173 H274"/><path d="M238 196 H274"/><path d="M238 217 H274"/>
+      <path d="M238 236 H274"/><path d="M238 253 H274"/>
     </g>
-
-    <!-- cuerdas -->
-    <g stroke="#f4f4f4" stroke-width="1.6" opacity="0.95">
-      <path d="M247 28 L231 406"/><path d="M250 46 L240 406"/><path d="M253 64 L249 406"/>
-      <path d="M259 64 L263 406"/><path d="M262 46 L272 406"/><path d="M265 28 L281 406"/>
+    <!-- cejuela -->
+    <rect x="236" y="58" width="40" height="6" rx="2" fill="#f4ead6"/>
+    <!-- clavijero ranurado -->
+    <path d="M238 60 L231 2 Q256 -6 281 2 L274 60 Z" fill="url(#clavijero)" stroke="#2e1608" stroke-width="3"/>
+    <rect x="244" y="10" width="7" height="42" rx="3.5" fill="#1a0b04"/>
+    <rect x="261" y="10" width="7" height="42" rx="3.5" fill="#1a0b04"/>
+    <g fill="#f4ead6" stroke="#8a6a3a" stroke-width="1.5">
+      <ellipse cx="220" cy="17" rx="9" ry="6"/><ellipse cx="220" cy="31" rx="9" ry="6"/><ellipse cx="220" cy="45" rx="9" ry="6"/>
+      <ellipse cx="292" cy="17" rx="9" ry="6"/><ellipse cx="292" cy="31" rx="9" ry="6"/><ellipse cx="292" cy="45" rx="9" ry="6"/>
+    </g>
+    <g fill="#d4b26a"><rect x="228" y="15" width="6" height="4"/><rect x="228" y="29" width="6" height="4"/><rect x="228" y="43" width="6" height="4"/>
+      <rect x="278" y="15" width="6" height="4"/><rect x="278" y="29" width="6" height="4"/><rect x="278" y="43" width="6" height="4"/></g>
+    <!-- cuerdas de nylon -->
+    <g stroke-linecap="round">
+      <path d="M241 30 L240 416" stroke="#f1ead8" stroke-width="2.2"/>
+      <path d="M247 30 L246.5 416" stroke="#f1ead8" stroke-width="2"/>
+      <path d="M253 30 L253 416" stroke="#f1ead8" stroke-width="1.8"/>
+      <path d="M259 30 L259.5 416" stroke="#e6d3a8" stroke-width="1.8"/>
+      <path d="M265 30 L266 416" stroke="#e6d3a8" stroke-width="1.6"/>
+      <path d="M271 30 L272 416" stroke="#e6d3a8" stroke-width="1.4"/>
     </g>
   </g>
 </svg>
