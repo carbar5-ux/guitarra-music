@@ -67,7 +67,7 @@ def _error_amigable(e: Exception) -> str:
     if "403" in msg or "sign in to confirm" in bajo or "bot" in bajo:
         return ("YouTube bloqueó la descarga. Cierra el programa y vuelve a abrirlo (se "
                 "actualiza solo). Si sigue igual, descarga el audio con otra app y súbelo con "
-                "'Seleccionar archivo'.")
+                "'Elegir archivo de audio'.")
     if "unsupported url" in bajo or "is not a valid url" in bajo:
         return "El link no es válido. Copia el link completo del video de YouTube."
     if "video unavailable" in bajo or "private video" in bajo:

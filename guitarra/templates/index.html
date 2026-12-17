@@ -27,11 +27,27 @@
     width:100%; font-size:16px; padding:12px; border-radius:10px; border:1px solid var(--borde);
     background:var(--fondo); color:var(--texto); }
   .fila { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-top:14px; }
-  .check { display:flex; gap:10px; align-items:center; font-weight:500; margin-top:12px; }
-  .check input { width:20px; height:20px; accent-color:var(--rojo); }
+  .check { display:flex; gap:12px; align-items:flex-start; font-weight:500; margin-top:4px; padding:8px 0; line-height:1.35; cursor:pointer; }
+  .check input { width:22px; height:22px; margin:0; flex-shrink:0; accent-color:var(--rojo); }
   .o { text-align:center; color:var(--suave); margin:12px 0; font-size:.85rem; }
-  input[type=file] { width:100%; font-size:15px; }
-  details summary { cursor:pointer; color:var(--suave); font-size:.92rem; margin-top:14px; }
+  .visual-oculto { position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+  .elegir { display:flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:10px 14px;
+            border:1.5px dashed var(--borde); border-radius:10px; background:var(--fondo); font-weight:600;
+            margin:0; cursor:pointer; text-align:center; }
+  .elegir:hover { border-color:var(--rojo); }
+  #archivo:focus-visible + .elegir { outline:2px solid var(--rojo); outline-offset:2px; }
+  #nombreArchivo { display:block; text-align:center; color:var(--suave); font-size:.85rem; margin-top:6px; word-break:break-all; }
+  .aviso { color:#c62828; font-size:.88rem; font-weight:600; margin:6px 0 0; }
+  @media (prefers-color-scheme: dark) { .aviso, .error { color:#ff8a80 !important; } }
+  input.malo { border-color:#c62828; }
+  details { margin-top:16px; }
+  details summary { list-style:none; display:flex; align-items:center; justify-content:space-between; min-height:46px;
+                    padding:0 14px; border-radius:10px; background:var(--fondo); border:1px solid var(--borde);
+                    cursor:pointer; font-weight:600; font-size:.95rem; }
+  details summary::-webkit-details-marker { display:none; }
+  details summary::after { content:"⌄"; font-size:1.3rem; line-height:1; margin-top:-6px; transition:transform .2s; }
+  details[open] summary::after { transform:rotate(180deg); margin-top:6px; }
+  details[open] summary { margin-bottom:4px; }
   button, .boton { display:block; width:100%; margin-top:18px; padding:15px; border:0; border-radius:12px;
            background:var(--rojo); color:#fff; font-size:1.05rem; font-weight:700; text-align:center;
            text-decoration:none; cursor:pointer; }
@@ -40,14 +56,31 @@
   .barra div { height:100%; width:0; background:var(--rojo); transition:width .4s; }
   #paso { margin:0; font-weight:600; }
   .error { color:#c62828; font-weight:600; }
-  pre { white-space:pre; overflow-x:auto; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  pre { white-space:pre; overflow-x:auto; margin:16px 0 0; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
         font-size: 14px; line-height:1.35; background:var(--fondo); padding:14px; border-radius:10px; }
   .nota { color:var(--suave); font-size:.82rem; margin-top:10px; }
-  @media (max-width: 480px) { pre { font-size: 12px; padding: 10px; } }
+  @media (max-width: 480px) { pre { padding: 12px 10px; } }
+  .pasos { list-style:none; padding:0; margin:14px 0 0; display:grid; gap:8px; }
+  .pasos li { display:flex; align-items:center; gap:10px; color:var(--suave); font-size:.92rem; }
+  .pasos li::before { content:""; width:20px; height:20px; border-radius:50%; border:2px solid var(--borde); flex-shrink:0;
+                      box-sizing:border-box; display:grid; place-items:center; font-size:.7rem; }
+  .pasos li.hecho { color:var(--texto); }
+  .pasos li.hecho::before { content:"✓"; background:var(--rojo); border-color:var(--rojo); color:#fff; font-weight:700; }
+  .pasos li.ahora { color:var(--texto); font-weight:600; }
+  .pasos li.ahora::before { border-color:var(--rojo); border-top-color:transparent; animation:gira 0.9s linear infinite; }
+  @keyframes gira { to { transform:rotate(360deg); } }
+  .ondas { display:flex; gap:4px; align-items:flex-end; height:22px; float:right; }
+  .ondas i { width:4px; background:var(--rojo); border-radius:2px; animation:onda 1s ease-in-out infinite; }
+  .ondas i:nth-child(2){animation-delay:.15s} .ondas i:nth-child(3){animation-delay:.3s} .ondas i:nth-child(4){animation-delay:.45s}
+  @keyframes onda { 0%,100% { height:5px; } 50% { height:22px; } }
+  .con-error .ondas, .con-error .barra, .con-error .pasos, .con-error #espera { display:none; }
+  @media (prefers-reduced-motion: reduce) { .ondas i, .pasos li.ahora::before { animation:none; } .ondas i { height:12px; } }
+  button.secundario { background:transparent; color:var(--rojo); border:1.5px solid var(--rojo); }
+  @media (prefers-color-scheme: dark) { button.secundario { color:#ff8a80; border-color:#ff8a80; } }
   .ajustes { margin-top:16px; padding:14px; border:1px solid var(--borde); border-radius:12px; }
   .tono { display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .tono span { font-weight:700; text-align:center; flex:1; }
-  button.chico { width:auto; margin:0; padding:10px 14px; font-size:.95rem; border-radius:10px; }
+  button.chico { width:auto; margin:0; padding:12px 14px; min-height:44px; font-size:.95rem; border-radius:10px; }
   .ajustes .cargando { opacity:.5; pointer-events:none; }
   .firma { text-align:center; font-size:.72rem; color:color-mix(in srgb, var(--suave) 55%, transparent); margin-top:22px; letter-spacing:.02em; }
   .firma .corazon { color:#e0245e; }
@@ -65,9 +98,12 @@
 
   <form id="form" class="tarjeta">
     <label for="url">Link de la canción en YouTube</label>
-    <input id="url" name="url" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off">
+    <input id="url" name="url" type="url" inputmode="url" placeholder="https://youtu.be/…" autocomplete="off" aria-describedby="aviso">
+    <p id="aviso" class="aviso" role="alert" hidden></p>
     <div class="o">— o sube un archivo de audio (mp3, m4a, wav…) —</div>
-    <input id="archivo" name="archivo" type="file" accept="audio/*,video/*">
+    <input id="archivo" name="archivo" type="file" accept="audio/*,video/*" class="visual-oculto">
+    <label for="archivo" class="elegir">📁 Elegir archivo de audio</label>
+    <span id="nombreArchivo" hidden></span>
     {% if en_internet %}
     <p class="nota">🌐 Versión en internet: a veces YouTube bloquea las descargas desde servidores.
       Si te sale un error con el link, sube el archivo de audio de la canción.</p>
@@ -110,10 +146,17 @@
     <button id="enviar" type="submit">🎸 Sacar letra y acordes</button>
   </form>
 
-  <section id="estado" class="tarjeta" hidden>
+  <section id="estado" class="tarjeta" hidden aria-live="polite">
+    <div class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <p id="paso">Iniciando…</p>
     <div class="barra"><div id="avance"></div></div>
-    <p class="nota">Una canción de 4 minutos tarda entre 1 y 5 minutos según tu equipo. No cierres esta página.</p>
+    <ol class="pasos">
+      <li data-p="0">Conseguir el audio</li>
+      <li data-p="1">Escuchar la letra y los acordes</li>
+      <li data-p="2">Armar el PDF</li>
+    </ol>
+    <p class="nota" id="espera">Una canción de 4 minutos tarda entre 1 y 5 minutos según tu equipo. No cierres esta página.</p>
+    <button type="button" id="reintentar" hidden>🔄 Intentar de nuevo</button>
   </section>
 
   <section id="resultado" class="tarjeta" hidden>
@@ -131,6 +174,7 @@
     </div>
     <pre id="texto"></pre>
     <p class="nota">La letra y los acordes se sacan automáticamente “de oído”: úsalos como base y corrige lo que no suene igual.</p>
+    <button type="button" id="otra" class="secundario">🎸 Sacar otra canción</button>
   </section>
   <footer class="firma">Hecho con <span class="corazon">♥</span> para los amantes de la música · <span class="rev">v{{ version }}</span></footer>
 </main>
@@ -139,10 +183,12 @@ const $ = (id) => document.getElementById(id);
 $("form").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const datos = new FormData($("form"));
-  if (!datos.get("url") && !$("archivo").files.length) { alert("Pega un link de YouTube o elige un archivo."); return; }
+  if (!datos.get("url") && !$("archivo").files.length) {
+    avisar("Pega un link de YouTube o elige un archivo de audio."); $("url").focus(); return; }
   if (!$("archivo").files.length) datos.delete("archivo");
   $("enviar").disabled = true; $("resultado").hidden = true; $("estado").hidden = false;
-  $("paso").className = ""; $("paso").textContent = "Enviando…"; $("avance").style.width = "0";
+  $("estado").classList.remove("con-error"); $("reintentar").hidden = true;
+  $("paso").className = ""; $("paso").textContent = "Enviando…"; $("avance").style.width = "0"; marcar("", 0);
   try {
     const r = await fetch("/api/procesar", { method: "POST", body: datos });
     const j = await r.json();
@@ -150,15 +196,45 @@ $("form").addEventListener("submit", async (ev) => {
     seguir(j.id);
   } catch (e) { fallo(e.message); }
 });
-function fallo(msg) { $("paso").textContent = "⚠️ " + msg; $("paso").className = "error"; $("enviar").disabled = false; }
+function fallo(msg) {
+  $("paso").textContent = "⚠️ " + msg; $("paso").className = "error"; $("enviar").disabled = false;
+  $("estado").classList.add("con-error"); $("reintentar").hidden = false; $("form").hidden = false;
+}
+function avisar(msg) { $("aviso").textContent = msg; $("aviso").hidden = !msg; $("url").classList.toggle("malo", !!msg); }
+$("url").addEventListener("input", () => avisar(""));
+$("archivo").addEventListener("change", () => {
+  const f = $("archivo").files[0];
+  $("nombreArchivo").hidden = !f; $("nombreArchivo").textContent = f ? "🎵 " + f.name : "";
+  if (f) avisar("");
+});
+$("reintentar").addEventListener("click", () => $("form").requestSubmit());
+$("otra").addEventListener("click", () => {
+  $("resultado").hidden = true; $("form").hidden = false; $("form").reset();
+  $("nombreArchivo").hidden = true; window.scrollTo({ top: 0, behavior: "smooth" }); $("url").focus();
+});
+function marcar(paso, f) {
+  const n = f >= 0.96 || /Armando/.test(paso) ? 2 : (f > 0.1 || /Escuchando|Calzándola|Terminando|memoria/.test(paso)) ? 1 : 0;
+  document.querySelectorAll(".pasos li").forEach(li => {
+    const k = Number(li.dataset.p);
+    li.className = k < n ? "hecho" : k === n ? "ahora" : "";
+  });
+}
+function ajustarTexto() {
+  const pre = $("texto"); pre.style.fontSize = "";
+  const lineas = pre.textContent.split("\n"), largo = Math.max(...lineas.map(l => l.length), 1);
+  const disponible = pre.clientWidth - 24, porCaracter = 0.6;
+  const tam = Math.min(14, Math.max(11, disponible / (largo * porCaracter)));
+  pre.style.fontSize = tam.toFixed(1) + "px";
+}
+addEventListener("resize", () => { if (!$("resultado").hidden) ajustarTexto(); });
 async function seguir(id) {
   try {
     const j = await (await fetch("/api/estado/" + id)).json();
     $("paso").textContent = j.paso || "";
-    $("avance").style.width = Math.round((j.progreso || 0) * 100) + "%";
+    $("avance").style.width = Math.round((j.progreso || 0) * 100) + "%"; marcar(j.paso || "", j.progreso || 0);
     if (j.estado === "listo") {
-      $("estado").hidden = true; $("resultado").hidden = false; $("enviar").disabled = false;
-      mostrar(id, j); $("resultado").scrollIntoView({ behavior: "smooth" });
+      $("estado").hidden = true; $("form").hidden = true; $("resultado").hidden = false; $("enviar").disabled = false;
+      mostrar(id, j); window.scrollTo({ top: 0, behavior: "smooth" });
     } else if (j.estado === "error") { fallo(j.error); }
     else setTimeout(() => seguir(id), 1500);
   } catch (e) { setTimeout(() => seguir(id), 3000); }
@@ -166,7 +242,7 @@ async function seguir(id) {
 let actual = null;
 function mostrar(id, j) {
   actual = { id, ...j };
-  $("titulo").textContent = j.titulo; $("texto").textContent = j.texto;
+  $("titulo").textContent = j.titulo; $("texto").textContent = j.texto; ajustarTexto();
   $("pdf").href = "/descargar/" + id + "?v=" + j.version;
   const n = j.transponer || 0;
   $("tonoTxt").textContent = n ? (n > 0 ? "+" : "") + n + " semitonos" : "Tono original";

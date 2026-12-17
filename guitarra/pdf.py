@@ -53,11 +53,15 @@ def generar_pdf(cancion: Cancion, ruta: str) -> str:
     pagina = [1]
 
     def pie():
-        c.setFont("Helvetica", 8)
+        c.setStrokeColor(HexColor("#E5E0DB"))
+        c.setLineWidth(0.5)
+        c.line(MARGEN, 12 * mm, ancho - MARGEN, 12 * mm)
+        c.setFont("Helvetica", 7.5)
         c.setFillColor(COLOR_SUAVE)
-        c.drawCentredString(ancho / 2, 9 * mm,
-                            f"{_ascii(cancion.titulo)}  ·  página {pagina[0]}  ·  "
-                            "Acordes y letra generados automáticamente: revísalos de oído")
+        c.drawString(MARGEN, 8 * mm, _ascii(f"Guitarra Music  ·  {cancion.titulo}")[:90])
+        c.drawRightString(ancho - MARGEN, 8 * mm, _ascii(f"Página {pagina[0]}"))
+        c.drawCentredString(ancho / 2, 4.5 * mm,
+                            _ascii("Acordes y letra sacados de oído automáticamente: revísalos tocando"))
         c.setFillColor(black)
 
     def nueva_pagina():
@@ -66,40 +70,60 @@ def generar_pdf(cancion: Cancion, ruta: str) -> str:
         pagina[0] += 1
         return alto - MARGEN
 
-    # Encabezado
-    y = alto - MARGEN
-    c.setFont("Helvetica-Bold", 20)
-    c.drawString(MARGEN, y - 16, _ascii(cancion.titulo)[:60])
-    y -= 32
-    c.setFont("Helvetica", 10)
-    c.setFillColor(COLOR_SUAVE)
-    info = f"Tono: {cancion.tonalidad}    Tempo: {round(cancion.tempo)} BPM"
-    if cancion.fuente_letra:
-        info += f"    Letra: {cancion.fuente_letra}"
-    c.drawString(MARGEN, y, _ascii(info))
-    y -= 14
+    # Encabezado: franja roja con el título y "fichas" con tono, tempo y cejilla
+    franja = 30 * mm
+    c.setFillColor(COLOR_ACORDE)
+    c.rect(0, alto - franja, ancho, franja, stroke=0, fill=1)
+    c.setFillColor(HexColor("#FFFFFF"))
+    titulo = _ascii(cancion.titulo)
+    tam_titulo = 22
+    while tam_titulo > 13 and c.stringWidth(titulo, "Helvetica-Bold", tam_titulo) > ancho - 2 * MARGEN:
+        tam_titulo -= 1
+    c.setFont("Helvetica-Bold", tam_titulo)
+    c.drawString(MARGEN, alto - 15 * mm, titulo[:80])
+    c.setFont("Helvetica", 9)
+    c.setFillColor(HexColor("#F6D6D3"))
+    c.drawString(MARGEN, alto - 22 * mm, "Cancionero para guitarra  ·  Guitarra Music")
+
+    y = alto - franja - 9 * mm
+    fichas = [f"Tono: {cancion.tonalidad}", f"Tempo: {round(cancion.tempo)} BPM"]
     if cancion.cejilla:
-        c.setFillColor(COLOR_ACORDE)
-        c.setFont("Helvetica-Bold", 11)
-        c.drawString(MARGEN, y, f"Cejilla (capo) en el traste {cancion.cejilla}")
-        y -= 14
+        fichas.append(f"Cejilla en traste {cancion.cejilla}")
+    if cancion.fuente_letra:
+        fichas.append(f"Letra: {cancion.fuente_letra}")
+    x = MARGEN
+    for i, ficha in enumerate(fichas):
+        texto = _ascii(ficha)
+        destacada = cancion.cejilla and i == 2
+        fuente = "Helvetica-Bold" if destacada else "Helvetica"
+        w = c.stringWidth(texto, fuente, 9) + 5 * mm
+        if x + w > ancho - MARGEN:
+            x, y = MARGEN, y - 8 * mm
+        c.setFillColor(HexColor("#FBE9E7") if destacada else HexColor("#F2EFEC"))
+        c.roundRect(x, y - 2 * mm, w, 6.5 * mm, 3 * mm, stroke=0, fill=1)
+        c.setFillColor(COLOR_ACORDE if destacada else HexColor("#333333"))
+        c.setFont(fuente, 9)
+        c.drawString(x + 2.5 * mm, y, texto)
+        x += w + 2.5 * mm
     c.setFillColor(black)
-    c.setStrokeColor(HexColor("#DDDDDD"))
-    c.line(MARGEN, y, ancho - MARGEN, y)
-    y -= 18
+    y -= 14 * mm
 
     alto_linea = TAM * 1.25
     for original in cancion.lineas:
         for ln in _partir(original, max_cols):
             necesario = alto_linea * ((1 if ln.acordes.strip() else 0) + (1 if ln.letra else 0)
                                       + (1.2 if ln.etiqueta else 0)) + 4
-            if y - necesario < 16 * mm:
+            if y - necesario < 18 * mm:
                 y = nueva_pagina()
             if ln.etiqueta:
-                c.setFont("Helvetica-Oblique", 9)
-                c.setFillColor(COLOR_SUAVE)
-                c.drawString(MARGEN, y, f"[{_ascii(ln.etiqueta)}]")
-                y -= alto_linea * 1.1
+                etiqueta = _ascii(ln.etiqueta).upper()
+                c.setFont("Helvetica-Bold", 8.5)
+                w = c.stringWidth(etiqueta, "Helvetica-Bold", 8.5) + 4 * mm
+                c.setFillColor(HexColor("#FBE9E7"))
+                c.roundRect(MARGEN - 1.5 * mm, y - 1.6 * mm, w, 5.2 * mm, 1.5 * mm, stroke=0, fill=1)
+                c.setFillColor(COLOR_ACORDE)
+                c.drawString(MARGEN + 0.5 * mm, y, etiqueta)
+                y -= alto_linea * 1.3
             if ln.acordes.strip():
                 c.setFont("Courier-Bold", TAM)
                 c.setFillColor(COLOR_ACORDE)
@@ -110,7 +134,7 @@ def generar_pdf(cancion: Cancion, ruta: str) -> str:
                 c.setFillColor(black)
                 c.drawString(MARGEN, y, _ascii(ln.letra))
                 y -= alto_linea
-            y -= 4 if not ln.etiqueta else alto_linea * 0.6
+            y -= 6 if not ln.etiqueta else alto_linea * 0.6
         c.setFillColor(black)
 
     if cancion.acordes_usados:

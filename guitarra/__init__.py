@@ -1,3 +1,3 @@
 """Guitarra Music: de un link de YouTube a un cancionero con letra y acordes en PDF."""
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
